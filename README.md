@@ -7,6 +7,10 @@ Battle odds and searchable rules for Axis & Allies Global 1940, 2nd Edition. One
 - **Rules**: search your rulebook PDFs, browse them by section, and open the actual page. Global rules come first, since they replace their counterparts in each book.
 - **Units**: cost, attack, defense and move for every unit.
 
+![Land battle on a computer: units for each side on the left, odds and likely endings on the right](docs/battle-desktop.png)
+
+<img src="docs/battle-phone.png" width="300" alt="Sea battle on a phone, with the odds pinned above the unit list">
+
 This is an unofficial fan project, not affiliated with or endorsed by Hasbro or Renegade Game Studios. It includes no rulebooks: supply your own copies.
 
 ## Run it
