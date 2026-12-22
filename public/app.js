@@ -291,6 +291,40 @@ $('#viewer').addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' && !$('#next').disabled) $('#next').click();
 });
 
+// ---- Guides tab: text files from the server's guides folder ----
+function rich(spans) {
+  return spans.map(s => {
+    if (typeof s === 'string') return s;
+    if (s.b) return el('strong', { textContent: s.b });
+    if (s.href) return el('a', { href: s.href, target: '_blank', rel: 'noopener noreferrer', textContent: s.text });
+    const d = docs.find(x => x.pages && x.title.toLowerCase().startsWith(s.book.toLowerCase()));
+    return d ? el('button', { type: 'button', className: 'cite', textContent: `${s.book} p. ${s.page}`, 'aria-label': `Open the ${s.book} rulebook at page ${s.page}`, onclick: () => open(d.id, s.page) })
+      : el('span', { className: 'num', textContent: `(${s.book} book, PDF page ${s.page})` });
+  });
+}
+async function guides(id) {
+  const box = $('#tab-guides'), here = location.hash;
+  let list;
+  try { if (!docs.length) await loadDocs(); list = await getJSON('/api/guides'); }
+  catch { if (location.hash === here) box.replaceChildren(el('p', { textContent: 'The guides could not be loaded. Check that you’re on the house Wi-Fi.' })); return; }
+  if (location.hash !== here) return;
+  const g = list.find(x => x.id === id), link = (href, text) => el('a', { className: 'btn', href, textContent: text });
+  if (!g) {
+    box.replaceChildren(...(id ? [el('p', { textContent: 'That guide isn’t here any more. Pick another.' })] : []),
+      ...(list.length ? [el('ul', { className: 'powers' }, ...list.map(x => el('li', {}, el('a', { href: `#guides/${x.id}` }, el('strong', { textContent: x.title }), el('span', { textContent: x.sub })))))]
+        : [el('p', { textContent: 'No guides yet. Add text files to the “guides” folder on the server.' })]));
+  } else {
+    const i = list.indexOf(g), step = (x, t) => x ? link(`#guides/${x.id}`, `${t}: ${x.title}`) : null;
+    const draw = b => b.type === 'h' ? el('h3', { textContent: b.text }) : b.type === 'ul' ? el('ul', {}, ...b.items.map(x => el('li', {}, ...rich(x)))) : el('p', {}, ...rich(b.spans));
+    const cut = g.blocks.findIndex(b => b.type === 'cut'), facts = cut < 0 ? [] : g.blocks.slice(0, cut), advice = g.blocks.slice(cut + 1);
+    box.replaceChildren(...[el('div', { className: 'bar' }, link('#guides', 'All guides')), el('h2', { className: 'power', textContent: g.title }), el('p', { className: 'note', textContent: g.sub }),
+      facts.length ? el('article', { className: 'hit guide' }, el('p', {}, el('span', { className: 'tag', textContent: 'From the rulebooks' })), ...facts.map(draw)) : null,
+      el('article', { className: 'hit guide advice' }, el('p', {}, el('span', { className: 'tag', textContent: 'Strategy: opinion, not rules' })), ...advice.map(draw)),
+      el('div', { className: 'bar' }, step(list[i - 1], 'Previous'), step(list[i + 1], 'Next'))].filter(Boolean));
+  }
+  scrollTo(0, 0);
+}
+
 // ---- Units tab ----
 const NOTES = {
   inf: 'Attacks at 2 when paired with an artillery.', art: 'Supports one infantry or mech. infantry on attack.',
@@ -309,10 +343,11 @@ $('#unit-table').append(el('thead', {}, el('tr', {}, ...['Unit', 'Cost', 'Attack
 // ---- Tabs ----
 function route() {
   const [name, doc, section] = location.hash.slice(1).split('/');
-  const tab = ['battle', 'raid', 'rules', 'units'].includes(name) ? name : 'battle';
+  const tab = ['battle', 'raid', 'rules', 'guides', 'units'].includes(name) ? name : 'battle';
   if ($('#viewer').open) $('#viewer').close();
   document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== 'tab-' + tab; });
   document.querySelectorAll('nav a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (tab === 'guides') guides(doc);
   if (tab === 'rules') { read(doc, section === undefined ? -1 : Number(section)); if (doc) return; loadDocs(); if (matchMedia('(pointer: fine)').matches) $('#q').focus(); }
 }
 addEventListener('hashchange', route);

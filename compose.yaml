@@ -7,6 +7,8 @@ services:
       - "${HOST_PORT:-8080}:8080"
     volumes:
       - ./rules:/rules:ro
+      # Edit a guide on the server and reload the page: no rebuild needed.
+      - ./guides:/app/guides:ro
     read_only: true
     tmpfs: [/tmp]
     init: true

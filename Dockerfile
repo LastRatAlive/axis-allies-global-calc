@@ -2,8 +2,9 @@ FROM node:24-alpine
 # poppler reads the rulebook PDFs; the fonts cover PDFs that don't embed their own.
 RUN apk add --no-cache poppler-utils ttf-dejavu
 WORKDIR /app
-COPY package.json server.js rules.js ./
+COPY package.json server.js rules.js guides.js ./
 COPY public ./public
+COPY guides ./guides
 ENV NODE_ENV=production PORT=8080 RULES_DIR=/rules
 USER node
 EXPOSE 8080

@@ -5,6 +5,7 @@ Battle odds and searchable rules for Axis & Allies Global 1940, 2nd Edition. One
 - **Battle**: land and sea odds, chance of capture, average losses and likely survivors.
 - **Raid**: strategic and tactical bombing raids.
 - **Rules**: drop in your rulebook PDFs and they become searchable automatically. Search them, browse by section, or open the actual page ([how it works](#how-the-rulebooks-become-searchable)). Global rules come first, since they replace their counterparts in each book.
+- **Guides**: a page per power with its political rules and bonus income, linked to the rulebook pages, then strategy advice ([how to edit them](#edit-the-guides)).
 - **Units**: cost, attack, defense and move for every unit.
 
 ![Land battle on a computer: units for each side on the left, odds and likely endings on the right](docs/battle-desktop.png)
@@ -50,6 +51,27 @@ Everything happens on your server. The PDFs aren't uploaded anywhere, and no AI 
 The app reads text; it does not do OCR. If a PDF is only pictures of pages, players can still flip through it, and the Rules tab says it can't be searched. Run it through an OCR tool such as [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF) first, then put the new file in `rules`.
 
 Headings are worked out from how the text looks, so an unusual layout can produce an odd section title or paragraph break. The real page is always one tap away.
+
+## Edit the guides
+
+Each guide is a text file in `guides`, listed in file name order. Change one, reload the page, and players see it. With Docker there's no need to rebuild.
+
+```
+# Germany
+Axis. Moves 1st. Starts with 30 IPCs.
+
+## Your rules
+- You start at war with France. [[Europe 37]]
+
+---
+
+## The plan
+Take **Paris** first. See [this thread](https://example.com).
+```
+
+Everything above the `---` is shown as coming from the rulebooks, and everything below it as opinion. `[[Europe 37]]` becomes a button that opens page 37 of the PDF whose name starts with "Europe". Only headings, bullets, paragraphs, bold and links are supported.
+
+The rules parts were written from the 2nd Edition rulebooks. The strategy parts are advice, summarised in our own words from the community sources linked at the end of each guide. Percentages come from this app's calculator.
 
 ## A nice name on your network
 

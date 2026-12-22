@@ -2,9 +2,11 @@ import http from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { Library, search } from './rules.js';
+import { loadGuides } from './guides.js';
 
 const PORT = Number(process.env.PORT || 8080);
 const RULES_DIR = process.env.RULES_DIR || path.join(import.meta.dirname, 'rules');
+const GUIDES_DIR = process.env.GUIDES_DIR || path.join(import.meta.dirname, 'guides');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
 
 const pub = path.join(import.meta.dirname, 'public');
@@ -30,6 +32,7 @@ const server = http.createServer(async (req, res) => {
     if (asset) return send(200, asset.body, asset.type);
     if (url.pathname === '/healthz') return send(200, '{"ok":true}');
     if (url.pathname === '/api/docs') { await library.refresh(); return send(200, JSON.stringify(library.list())); }
+    if (url.pathname === '/api/guides') return send(200, JSON.stringify(await loadGuides(GUIDES_DIR)));
     if (url.pathname === '/api/search') {
       return send(200, JSON.stringify(search(library.index, (url.searchParams.get('q') || '').slice(0, 200))));
     }

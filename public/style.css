@@ -75,6 +75,13 @@ summary { cursor: pointer; font-weight: 600; min-height: 28px; }
 .chapter summary { padding: 12px 14px; } .chapter .note { margin: 0 14px 10px; }
 .chapter ol { list-style: none; margin: 0; padding: 0; } .chapter li a { display: flex; justify-content: space-between; gap: 12px; padding: 11px 14px; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
 .chapter li a:hover { text-decoration: underline; } .num { color: var(--soft); font-variant-numeric: tabular-nums; }
+.powers { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 760px; }
+.powers a { display: block; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; color: inherit; text-decoration: none; }
+.powers a:hover strong { text-decoration: underline; } .powers span { display: block; color: var(--soft); font-size: .87rem; }
+.power { font-size: 1.4rem; }
+.guide h3 { font-size: 1.02rem; margin-top: 18px; } .guide ul { margin: 6px 0 0; padding-left: 20px; max-width: 68ch; } .guide li { margin: 5px 0; } .guide a { color: var(--def); }
+.advice .tag { background: var(--att); }
+.cite { min-height: 0; padding: 1px 8px; font-size: .8rem; color: var(--def); white-space: nowrap; }
 mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .scroll { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; } th, td { padding: 9px 10px; text-align: center; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -94,4 +101,5 @@ dialog[open] { display: flex; flex-direction: column; } dialog::backdrop { backg
   #tab-battle .big b { font-size: 1.6rem; }
   .toggle { width: 100%; margin-top: 6px; }
 }
+@media (max-width: 480px) { header { padding: 10px 12px 0; } nav { gap: 0; } nav a { padding: 10px 11px; } }
 @media (min-width: 860px) { .toggle { display: none; } }
