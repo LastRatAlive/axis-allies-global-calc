@@ -4,7 +4,7 @@ Battle odds and searchable rules for Axis & Allies Global 1940, 2nd Edition. One
 
 - **Battle**: land and sea odds, chance of capture, average losses and likely survivors.
 - **Raid**: strategic and tactical bombing raids.
-- **Rules**: search your rulebook PDFs, browse them by section, and open the actual page. Global rules come first, since they replace their counterparts in each book.
+- **Rules**: drop in your rulebook PDFs and they become searchable automatically. Search them, browse by section, or open the actual page ([how it works](#how-the-rulebooks-become-searchable)). Global rules come first, since they replace their counterparts in each book.
 - **Units**: cost, attack, defense and move for every unit.
 
 ![Land battle on a computer: units for each side on the left, odds and likely endings on the right](docs/battle-desktop.png)
@@ -23,9 +23,33 @@ Then open `http://<server>:8080`. To use another port, put `HOST_PORT=80` (for e
 
 ## Add the rulebooks
 
-Put PDFs in the `rules` folder and reload the Rules tab. No restart needed. File names become the titles players see. The files must be readable by everyone (`chmod a+r rules/*.pdf`).
+Put your PDFs in the `rules` folder and open the Rules tab. That's all: no restart, no converting, nothing to type in. File names become the titles players see, so `Europe 1940 Rulebook.pdf` shows up as "Europe 1940 Rulebook".
 
-PDFs in `rules` are ignored by git on purpose: they are copyrighted, so copy them to the server separately. A scan without a text layer can be read but not searched; run it through OCR first.
+The files must be readable by everyone (`chmod a+r rules/*.pdf`). Git ignores them on purpose, because they are copyrighted, so copy them to the server separately.
+
+### How the rulebooks become searchable
+
+When the app starts, and whenever the files in `rules` change, it does this for each PDF:
+
+1. **Reads the text.** `pdftotext` pulls out the text already stored in the PDF, page by page.
+2. **Finds the headings.** Lines that look like titles, such as "Scramble" or "Kamikaze Strikes", mark where each section starts. Banners in capitals, such as "ORDER OF PLAY", become chapters. Together they make the table of contents.
+3. **Splits it into short passages.** Each is a few paragraphs at most, and remembers its book, section and page number.
+4. **Builds a word index.** It is kept in memory and rebuilt from the PDFs, so there is no database to look after.
+
+When a player searches:
+
+- **Table talk works.** "aa gun" finds AAA, "sbr" finds bombing raids and "factory" finds industrial complexes. Plurals and half-typed words match too.
+- **The best matches come first.** Rare words count for more than common ones, and a match in a section title counts extra.
+- **Global rules lead when they fit the question**, since they replace their counterparts in each book. A rule printed in both books is usually shown once, with a pointer to the other copy.
+- **Results are the rulebook's own words**, not a summary. **Open page** shows a picture of the real page, with its diagrams and charts.
+
+Everything happens on your server. The PDFs aren't uploaded anywhere, and no AI service is involved.
+
+### If a book can't be searched
+
+The app reads text; it does not do OCR. If a PDF is only pictures of pages, players can still flip through it, and the Rules tab says it can't be searched. Run it through an OCR tool such as [OCRmyPDF](https://github.com/ocrmypdf/OCRmyPDF) first, then put the new file in `rules`.
+
+Headings are worked out from how the text looks, so an unusual layout can produce an odd section title or paragraph break. The real page is always one tap away.
 
 ## A nice name on your network
 
