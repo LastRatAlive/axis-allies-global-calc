@@ -7,6 +7,7 @@ Battle odds and searchable rules for Axis & Allies Global 1940, 2nd Edition. One
 - **Rules**: drop in your rulebook PDFs and they become searchable automatically. Search them, browse by section, or open the actual page ([how it works](#how-the-rulebooks-become-searchable)). Global rules come first, since they replace their counterparts in each book.
 - **Guides**: a page per power with its political rules and bonus income, linked to the rulebook pages, then strategy advice ([how to edit them](#edit-the-guides)).
 - **Units**: cost, attack, defense and move for every unit.
+- **Setup**: a tick-off checklist of every power's starting units for the combined Global game, with the changes the Global rules make to the box charts. Ticks stay on each player's device.
 
 ![Land battle on a computer: units for each side on the left, odds and likely endings on the right](docs/battle-desktop.png)
 

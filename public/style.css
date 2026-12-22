@@ -82,6 +82,11 @@ summary { cursor: pointer; font-weight: 600; min-height: 28px; }
 .guide h3 { font-size: 1.02rem; margin-top: 18px; } .guide ul { margin: 6px 0 0; padding-left: 20px; max-width: 68ch; } .guide li { margin: 5px 0; } .guide a { color: var(--def); }
 .advice .tag { background: var(--att); }
 .cite { min-height: 0; padding: 1px 8px; font-size: .8rem; color: var(--def); white-space: nowrap; }
+.spots { list-style: none; margin: 4px 0 0; padding: 0; } .spots li + li { border-top: 1px solid var(--line); }
+.spots label { display: flex; gap: 12px; padding: 10px 0; cursor: pointer; } .spots input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: var(--def); }
+.spots label > span > * { display: block; } .spots em { font-style: normal; font-size: .85rem; color: var(--att); }
+.spots label:has(:checked) > span { opacity: .55; } .hit h3 { margin-top: 14px; }
+.tally { max-width: 760px; } .bar.after { margin-top: 14px; }
 mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .scroll { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; } th, td { padding: 9px 10px; text-align: center; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -101,5 +106,5 @@ dialog[open] { display: flex; flex-direction: column; } dialog::backdrop { backg
   #tab-battle .big b { font-size: 1.6rem; }
   .toggle { width: 100%; margin-top: 6px; }
 }
-@media (max-width: 480px) { header { padding: 10px 12px 0; } nav { gap: 0; } nav a { padding: 10px 11px; } }
+@media (max-width: 480px) { header { padding: 10px 12px 0; } nav { gap: 0; width: 100%; justify-content: space-between; } nav a { padding: 10px 6px; font-size: .95rem; } }
 @media (min-width: 860px) { .toggle { display: none; } }

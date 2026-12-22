@@ -1,3 +1,4 @@
+import { SETUP, pieces } from './setup.js';
 import { UNITS, ROSTER, DEFAULT_ORDER, TARGETS, runRaids } from './engine.js';
 
 const $ = s => document.querySelector(s);
@@ -340,14 +341,48 @@ const NOTES = {
 $('#unit-table').append(el('thead', {}, el('tr', {}, ...['Unit', 'Cost', 'Attack', 'Defense', 'Move', 'Notes'].map(t => el('th', { textContent: t, scope: 'col' })))),
   el('tbody', {}, ...Object.entries(UNITS).filter(([k]) => NOTES[k]).map(([k, u]) => el('tr', {}, ...[u.name, u.cost, k === 'aaa' ? '–' : ATTACK[k] || u.a, k === 'aaa' ? '–' : u.d, u.m, NOTES[k]].map(t => el('td', { textContent: String(t) }))))));
 
+// ---- Setup tab: a checklist, ticked off on each player's own phone ----
+let placed = new Set();
+try { placed = new Set(JSON.parse(localStorage.getItem('aa-global-setup-1')) || []); } catch { /* start clean */ }
+const savePlaced = () => { try { localStorage.setItem('aa-global-setup-1', JSON.stringify([...placed])); } catch { /* private mode */ } };
+const spotsOf = p => p.maps.flatMap(m => m.spots);
+const progress = p => { const s = spotsOf(p), n = s.filter(x => placed.has(x.key)).length; return n === s.length ? 'All placed' : `${n} of ${s.length} spaces placed`; };
+function clearTicks(list, what) {
+  if (!confirm(`Clear the ticks for ${what} on this device?`)) return;
+  list.forEach(s => placed.delete(s.key)); savePlaced(); setup(location.hash.split('/')[1]);
+}
+function setup(id) {
+  const box = $('#tab-setup'), p = SETUP.find(x => x.id === id);
+  if (!p) {
+    box.replaceChildren(el('p', { className: 'note', textContent: 'Pick a power and tick off each space as you place it. Ticks are saved on this device only.' }),
+      el('ul', { className: 'powers' }, ...SETUP.map(x => el('li', {}, el('a', { href: `#setup/${x.id}` }, el('strong', { textContent: x.name }), el('span', { textContent: `Starts with ${x.income}` }), el('span', { textContent: progress(x) }))))),
+      el('div', { className: 'bar after' }, el('button', { type: 'button', textContent: 'Clear all ticks', onclick: () => clearTicks(SETUP.flatMap(spotsOf), 'every power') })));
+  } else {
+    const count = el('p', { className: 'note', role: 'status', textContent: progress(p) }), i = SETUP.indexOf(p);
+    const link = (x, t) => x ? el('a', { className: 'btn', href: `#setup/${x.id}`, textContent: `${t}: ${x.name}` }) : null;
+    const spot = s => el('li', {}, el('label', {}, el('input', { type: 'checkbox', checked: placed.has(s.key), onchange: e => { placed[e.target.checked ? 'add' : 'delete'](s.key); savePlaced(); count.textContent = progress(p); } }),
+      el('span', {}, el('strong', { textContent: s.place }), el('span', { textContent: s.units }), s.note ? el('em', { textContent: s.note }) : null)));
+    const group = (title, list) => list.length ? [el('h3', { textContent: title }), el('ul', { className: 'spots' }, ...list.map(spot))] : [];
+    box.replaceChildren(el('div', { className: 'bar' }, el('a', { className: 'btn', href: '#setup', textContent: 'All powers' }), el('button', { type: 'button', textContent: 'Clear ticks', onclick: () => clearTicks(spotsOf(p), p.name) })),
+      el('h2', { className: 'power', textContent: p.name }), el('p', { className: 'note', textContent: `Starts with ${p.income}.` }), count,
+      ...p.maps.map(m => el('article', { className: 'hit' }, el('h2', { textContent: m.map === 'europe' ? 'Europe map' : 'Pacific map' }),
+        ...group('Land', m.spots.filter(s => !s.sea)), ...group('Sea', m.spots.filter(s => s.sea)))),
+      el('details', { className: 'panel tally' }, el('summary', { textContent: 'Pieces needed in total' }),
+        el('dl', { className: 'facts' }, ...Object.entries(pieces(p)).flatMap(([k, n]) => [el('dt', { textContent: k[0].toUpperCase() + k.slice(1) }), el('dd', { textContent: n })]))),
+      el('div', { className: 'bar after' }, ...[link(SETUP[i - 1], 'Previous'), link(SETUP[i + 1], 'Next')].filter(Boolean)));
+  }
+  scrollTo(0, 0);
+}
+
 // ---- Tabs ----
 function route() {
   const [name, doc, section] = location.hash.slice(1).split('/');
-  const tab = ['battle', 'raid', 'rules', 'guides', 'units'].includes(name) ? name : 'battle';
+  const tab = ['battle', 'raid', 'rules', 'guides', 'units', 'setup'].includes(name) ? name : 'battle';
   if ($('#viewer').open) $('#viewer').close();
   document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== 'tab-' + tab; });
   document.querySelectorAll('nav a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (tab === 'guides') guides(doc);
+  if (tab === 'setup') setup(doc);
   if (tab === 'rules') { read(doc, section === undefined ? -1 : Number(section)); if (doc) return; loadDocs(); if (matchMedia('(pointer: fine)').matches) $('#q').focus(); }
 }
 addEventListener('hashchange', route);
