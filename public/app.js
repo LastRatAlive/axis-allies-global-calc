@@ -1,3 +1,4 @@
+import { BUYERS, FACILITIES, GROUPS, ADVICE, priceOf, freshBasket, total, canAdd, fill, breakthrough } from './buy.js';
 import { SETUP, pieces } from './setup.js';
 import { UNITS, ROSTER, DEFAULT_ORDER, TARGETS, runRaids } from './engine.js';
 
@@ -191,6 +192,69 @@ function raidOdds() {
       const i = el('i'); i.style.height = (r.hist[d] || 0) / top * 80 + '%'; return el('div', { title: `${d} damage: ${pct(r.hist[d] || 0)}` }, i, String(d)); })));
 }
 
+// ---- Buy tab: one basket per economy, kept on this device ----
+let buy = { who: 'germany', baskets: {} };
+try { const s = JSON.parse(localStorage.getItem('aa-global-buy-1')); if (s?.baskets && BUYERS.some(b => b.id === s.who)) buy = s; } catch { /* start clean */ }
+const basketText = items => [...Object.values(GROUPS).flat(), ...Object.keys(FACILITIES)].filter(k => items[k]).map(k => `${items[k]} ${UNITS[k] ? (items[k] === 1 ? UNITS[k].name : UNITS[k].plural).replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase()) : FACILITIES[k].name.toLowerCase()}`).join(', ');
+function drawBuy() {
+  const buyer = BUYERS.find(b => b.id === buy.who), china = buyer.id === 'china';
+  const b = buy.baskets[buyer.id] ||= freshBasket(buyer);
+  const saveBuy = () => { try { localStorage.setItem('aa-global-buy-1', JSON.stringify(buy)); } catch { /* private mode */ } };
+  const num = (label, k) => field(label, stepper(label, () => b[k], v => { b[k] = v; sums(); }));
+  const line = (k, name, note) => el('div', { className: 'field buy' }, el('span', {}, name, el('small', { textContent: `${priceOf(k, b)} IPCs${note ? `. ${note}` : ''}` })),
+    stepper(name, () => b.items[k] || 0, v => { b.items[k] = v; sums(); }, 'd'));
+  const unit = k => line(k, UNITS[k].name, china && k === 'art' ? 'Only while the Burma Road is open' : '');
+  const panel = (title, ...kids) => el('div', { className: 'panel' }, el('h2', { textContent: title }), el('div', { className: 'fields' }, ...kids));
+
+  const tech = (label, k) => check(label, () => b[k], v => { b[k] = v; drawBuy(); });
+  const advice = ADVICE[buyer.id];
+  const idea = (title, sub, why, items) => el('li', {}, el('div', {}, el('strong', { textContent: title }), sub ? el('span', { textContent: sub }) : null, el('small', { textContent: why })),
+    el('button', { type: 'button', textContent: 'Use', 'aria-label': `Use this buy: ${title}`, onclick: () => { b.items = items(); drawBuy(); } }));
+
+  const money = el('input', { id: 'ipcs', type: 'number', inputMode: 'numeric', min: 0, max: 999, value: b.ipcs });
+  money.addEventListener('focus', () => money.select());
+  money.addEventListener('input', () => { b.ipcs = Math.min(999, Math.max(0, Math.floor(Number(money.value) || 0))); sums(); });
+  money.addEventListener('blur', () => { money.value = b.ipcs; });
+  const who = el('select', { id: 'buyer', onchange: e => { buy.who = e.target.value; drawBuy(); } }, ...BUYERS.map(x => el('option', { value: x.id, textContent: x.name, selected: x.id === buyer.id })));
+  $('#buy-fields').replaceChildren(
+    el('div', { className: 'panel' }, el('div', { className: 'fields' }, el('label', { className: 'field' }, el('span', { textContent: 'Power' }), who),
+      el('label', { className: 'field' }, el('span', { textContent: 'IPCs to spend' }), money))),
+    el('div', { className: 'panel ideas' }, el('h2', { textContent: 'Recommended buys' }), el('p', { className: 'note', textContent: 'Opinion, not rules. “Use” replaces what’s in the basket.' }),
+      el('h3', { textContent: `Turn 1, with ${buyer.ipcs} IPCs` }), el('ul', {}, ...advice.buys.map(([t, items, why]) => idea(t, `${basketText(items)} (${total(buyer, { ...freshBasket(buyer), items }).spent} IPCs)`, why, () => ({ ...items })))),
+      el('h3', { textContent: 'Later turns' }), el('ul', {}, idea('Sized to your IPCs', '', `${advice.later} Set your IPCs and factories first.`, () => fill(buyer, b)))),
+    ...(china ? [panel('Land', unit('inf'), unit('art'), el('p', { className: 'note', textContent: 'China can’t buy anything else, and needs no factory. New units can go in any Chinese territory you control, including ones captured this turn.' }))]
+      : [...Object.entries(GROUPS).map(([t, keys]) => panel(t, ...keys.map(unit))),
+        panel('Factories and bases', ...Object.entries(FACILITIES).map(([k, f]) => line(k, f.name, f.note))),
+        panel('Factory space', el('p', { className: 'note', textContent: 'Count only factories you have held since the start of this turn.' }), num('Major factories', 'major'), num('Minor factories', 'minor'), num('Damage on them', 'damage'), num('Damage to repair now', 'repair')),
+        el('details', { className: 'panel', open: !!(b.dice || b.shipyards || b.production) }, el('summary', { textContent: 'Technology (optional rule)' }),
+          el('div', { className: 'fields' }, el('div', { className: 'field buy' }, el('span', {}, 'Research dice', el('small', { textContent: '5 IPCs each. Any 6 is a breakthrough.' })), stepper('Research dice', () => b.dice || 0, v => { b.dice = v; sums(); }, 'd'))),
+          el('p', { className: 'note', textContent: 'Tick these once you have them:' }),
+          tech('Improved Shipyards: cheaper ships', 'shipyards'), tech('Increased Factory Production: 12 and 4 units, half-price repairs', 'production'))]));
+
+  function sums() {
+    saveBuy();
+    const t = total(buyer, b), fits = canAdd(buyer, b, 'inf'), over = t.left < 0;
+    const fact = (k, v) => [el('dt', { textContent: k }), el('dd', { textContent: v })];
+    const warn = text => el('p', { className: 'warn', textContent: text });
+    const list = basketText(b.items);
+    $('#buy-result').replaceChildren(...[
+      el('div', { className: 'big' }, el('div', { className: over ? 'att' : '' }, el('b', { textContent: Math.abs(t.left) }), over ? 'IPCs over budget' : 'IPCs left'),
+        el('div', {}, el('b', { textContent: china ? t.units : `${t.units} / ${t.slots}` }), china ? 'Units bought' : 'Units / factory space')),
+      t.room < 0 ? warn(`${-t.room} more ${t.room === -1 ? 'unit' : 'units'} than your factories can build this turn.`) : null,
+      b.repair > b.damage ? warn('You can’t repair more damage than there is.') : null,
+      b.items.upgrade > b.minor ? warn('You have fewer minor factories than upgrades.') : null,
+      b.items.upgrade && b.damage > b.repair ? warn('A damaged minor factory must be fully repaired when you upgrade it.') : null,
+      el('p', { className: 'basket', textContent: [list, b.dice ? `${b.dice} research ${b.dice === 1 ? 'die' : 'dice'} (${pct(breakthrough(b.dice))} chance of a breakthrough)` : ''].filter(Boolean).join(', ') || 'Nothing bought yet.' }),
+      el('dl', { className: 'facts' }, ...fact('Spent', `${t.spent} IPCs`), ...fact('Attack strength added', t.attack), ...fact('Defense strength added', t.defense)),
+      el('div', { className: 'bar' }, el('button', { type: 'button', disabled: !fits, textContent: fits ? `Add ${fits} infantry` : 'Can’t add infantry', onclick: () => { b.items.inf = (b.items.inf || 0) + fits; drawBuy(); } }),
+        el('button', { type: 'button', textContent: 'Clear', onclick: () => { b.items = {}; b.repair = 0; b.dice = 0; drawBuy(); } }),
+        el('button', { type: 'button', textContent: 'Reset to turn 1', onclick: () => { buy.baskets[buyer.id] = freshBasket(buyer); drawBuy(); } })),
+      el('p', { className: 'note', textContent: 'Strength is the dice values added up, with everything attacking together and paired where it can be. Unspent IPCs carry over.' }),
+    ].filter(Boolean));
+  }
+  sums();
+}
+
 // ---- Rules tab ----
 let docs = [], asked = 0, wait, view = { doc: null, n: 1 };
 async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -377,7 +441,7 @@ function setup(id) {
 // ---- Tabs ----
 function route() {
   const [name, doc, section] = location.hash.slice(1).split('/');
-  const tab = ['battle', 'raid', 'rules', 'guides', 'units', 'setup'].includes(name) ? name : 'battle';
+  const tab = ['battle', 'raid', 'buy', 'rules', 'guides', 'units', 'setup'].includes(name) ? name : 'battle';
   if ($('#viewer').open) $('#viewer').close();
   document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== 'tab-' + tab; });
   document.querySelectorAll('nav a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -386,4 +450,4 @@ function route() {
   if (tab === 'rules') { read(doc, section === undefined ? -1 : Number(section)); if (doc) return; loadDocs(); if (matchMedia('(pointer: fine)').matches) $('#q').focus(); }
 }
 addEventListener('hashchange', route);
-drawBattle(); drawRaid(); route();
+drawBattle(); drawRaid(); drawBuy(); route();

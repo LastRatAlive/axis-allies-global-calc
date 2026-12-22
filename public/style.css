@@ -87,6 +87,10 @@ summary { cursor: pointer; font-weight: 600; min-height: 28px; }
 .spots label > span > * { display: block; } .spots em { font-style: normal; font-size: .85rem; color: var(--att); }
 .spots label:has(:checked) > span { opacity: .55; } .hit h3 { margin-top: 14px; }
 .tally { max-width: 760px; } .bar.after { margin-top: 14px; }
+.buy small { display: block; color: var(--soft); font-size: .8rem; line-height: 1.3; } .buy .step { flex: none; }
+#buyer, #ipcs { font: inherit; color: inherit; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; min-height: 42px; padding: 6px 10px; } #ipcs { width: 92px; text-align: center; font-weight: 700; }
+.ideas h3 { margin-top: 12px; } .ideas ul { list-style: none; margin: 4px 0 0; padding: 0; } .ideas li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); } .ideas li div > * { display: block; } .ideas small { color: var(--soft); font-size: .85rem; line-height: 1.35; margin-top: 2px; }
+#buy-fields .panel + .panel { margin-top: 12px; } .basket { margin-top: 8px; }
 mark { background: var(--mark); color: inherit; border-radius: 2px; }
 .scroll { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; } th, td { padding: 9px 10px; text-align: center; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -104,7 +108,8 @@ dialog[open] { display: flex; flex-direction: column; } dialog::backdrop { backg
   #tab-battle .result { order: -1; position: sticky; top: 0; z-index: 2; box-shadow: 0 4px 12px #0003; padding: 10px 14px; }
   #tab-battle .result .more { display: none; } #tab-battle .result.open .more { display: block; max-height: 62dvh; overflow-y: auto; padding-right: 12px; }
   #tab-battle .big b { font-size: 1.6rem; }
+  #buy-result { order: -1; position: sticky; top: 0; z-index: 2; box-shadow: 0 4px 12px #0003; padding: 10px 14px; } #buy-result .big b { font-size: 1.6rem; } #buy-result .facts, #buy-result .note { display: none; } #buy-result .bar { margin: 8px 0 0; } #buy-result .bar button { padding: 6px 10px; font-size: .87rem; } #buy-result .warn { margin: 6px 0; }
   .toggle { width: 100%; margin-top: 6px; }
 }
-@media (max-width: 480px) { header { padding: 10px 12px 0; } nav { gap: 0; width: 100%; justify-content: space-between; } nav a { padding: 10px 6px; font-size: .95rem; } }
+@media (max-width: 620px) { header { padding: 10px 12px 0; } nav { gap: 0; width: 100%; justify-content: space-between; } nav a { padding: 10px 4px; font-size: .92rem; } }
 @media (min-width: 860px) { .toggle { display: none; } }

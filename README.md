@@ -4,6 +4,7 @@ Battle odds and searchable rules for Axis & Allies Global 1940, 2nd Edition. One
 
 - **Battle**: land and sea odds, chance of capture, average losses and likely survivors.
 - **Raid**: strategic and tactical bombing raids.
+- **Buy**: plan a purchase for any power. It tracks the IPCs left, how much your factories can build after damage, repairs, and new factories and bases, with recommended buys for each power. Research dice and the two technologies that change buying are there if you use them.
 - **Rules**: drop in your rulebook PDFs and they become searchable automatically. Search them, browse by section, or open the actual page ([how it works](#how-the-rulebooks-become-searchable)). Global rules come first, since they replace their counterparts in each book.
 - **Guides**: a page per power with its political rules and bonus income, linked to the rulebook pages, then strategy advice ([how to edit them](#edit-the-guides)).
 - **Units**: cost, attack, defense and move for every unit.
