@@ -21,12 +21,14 @@ Only while at war in Europe. [[Europe 38]]
 You are the main target. Your job is to still hold Moscow when the US and UK arrive.
 
 - Buy mostly infantry, with some artillery so you can punish weak stacks, and a few mechs or tanks to move between fronts.
-- Give ground slowly. Fall back toward Moscow as one large army.
+- Give ground slowly. Fall back toward Moscow as one large army, leaving one infantry in each space you give up.
+- Set up so that whatever Germany takes, you can hit back. Trade with infantry and planes, and keep tanks out of reach.
 - Losing Novgorod (Leningrad) or Ukraine hurts. Losing the army that was meant to defend Moscow loses the game.
 
 ## Reading Germany
 - **Transports and ships:** Sea Lion. Buy tanks and artillery, ready to hit a thinly held east. You still can't declare war before turn 4 unless London falls.
 - **Lots of infantry in Berlin:** the attack on Moscow is about five turns away.
+- **A big purchase of ships:** that money isn't on your front. Match its land units with infantry and spend the rest on attackers.
 - **Several bombers at once:** the attack is close. Get home now.
 
 ## First turns
@@ -44,4 +46,5 @@ You are the main target. Your job is to still hold Moscow when the US and UK arr
 - A mech sent south can collect the 3 IPC bonus for places like Ethiopia or Iraq after the British do the fighting.
 
 ## Sources
+- Don Rae's essays on [dead zones](http://donsessays.freeservers.com/deadzone.htm) and [purchasing](http://donsessays.freeservers.com/essay5.htm), for the principles
 - [Allied Playbook, compiled by jacobgeo24](https://axisandallies.org/forums/assets/uploads/files/1700408602301-allied-playbook-g40-collection-of-essays.pdf), mainly Argothair's essays

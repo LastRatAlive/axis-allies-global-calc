@@ -31,6 +31,7 @@ Take Paris, cripple the Royal Navy, then pick one big target and commit. The usu
 
 ## Common mistakes
 - Losing half the air force on turn 1. Your planes are what make every later attack work.
+- Falling behind on infantry. If the Soviets out-build you on the front, your tanks have nothing to hide behind.
 - Splitting the army into three weak stacks on the Russian front.
 - Doing half of Sea Lion and half of Barbarossa.
 - Leaving Norway, Denmark and western Germany empty once the US arrives.
@@ -40,6 +41,7 @@ Take Paris, cripple the Royal Navy, then pick one big target and commit. The usu
 - A fighter you land in Southern Italy can scramble when the UK raids the Italian fleet, as early as turn 1. That means one less over the Atlantic.
 
 ## Sources
+- [Don Rae's essay on Axis tactics](http://donsessays.freeservers.com/essay3.htm), for the principles
 - [Germany playbook, by Cow](https://axisandallies.org/forums/post/538014)
 - [Assisting Italy, by AxisAndAllies1940](https://axisandallies.org/forums/post/1164982)
 - [Global for first time players, by Young Grasshopper](https://www.axisandallies.org/forums/topic/23049/a-a-global-for-first-time-players/1)

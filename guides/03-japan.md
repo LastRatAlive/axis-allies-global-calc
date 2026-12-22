@@ -30,7 +30,8 @@ You start poor, with the best fleet and air force on the map. Turn that into inc
 ## First turns
 - **Turn 1:** buy transports. Attack in China with planes, and aim to take Yunnan. That cuts the Burma Road and costs China 6 IPCs a turn.
 - **At war:** take as many Dutch islands as you can on one turn. Kill the British battleship if it's in reach.
-- **India:** it usually falls between turns 3 and 6, or not at all.
+- **Mainland factories:** transports first. A factory can't build until the turn after, and your infantry in Japan still needs a ride.
+- **India:** surround it before you strike. It usually falls between turns 3 and 6, or not at all.
 
 ## Common mistakes
 - Losing transports without warships beside them. Everything you do depends on them.
@@ -43,5 +44,6 @@ You start poor, with the best fleet and air force on the map. Turn that into inc
 - Agree on war timing with Germany. Your early declaration also frees the US to fight in Europe.
 
 ## Sources
+- [Don Rae's essay on purchasing](http://donsessays.freeservers.com/essay1.htm), for the case for transports before factories
 - [The Japan Playbook, by Cow](https://axisandallies.org/forums/post/402295)
 - [Warfare Principles, by AndrewAAGamer](https://axisandallies.org/forums/post/1397473)

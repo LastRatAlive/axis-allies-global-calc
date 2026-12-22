@@ -34,7 +34,7 @@ You're the richest power and the furthest away. A ship bought on turn 1 rarely f
 ## First turns
 - **Turn 1:** carriers, transports, or both. You can only place 3 units per factory for now, so buy quality.
 - **Turns 2 and 3:** move to Hawaii or gather in the Atlantic. Keep enough defense that Hawaii isn't a gift.
-- **Then:** set up a steady chain, with new transports loading as the last ones land.
+- **Then:** set up a steady chain, with new land units waiting as each group of transports returns. Don Rae called this the shuck-shuck. Never sail a transport empty, and never buy more land units than you can load next turn.
 
 ## Common mistakes
 - Splitting 50/50 and being too weak in both oceans.
@@ -46,4 +46,5 @@ You're the richest power and the furthest away. A ship bought on turn 1 rarely f
 - The UK moves soon after too. Take Denmark, and the UK can sail into the Baltic that same round.
 
 ## Sources
+- [Don Rae's essay on Allied tactics](http://donsessays.freeservers.com/essay2.htm), for the transport chain. His advice to ignore the Pacific doesn't fit this game.
 - [Allied Playbook, compiled by jacobgeo24](https://axisandallies.org/forums/assets/uploads/files/1700408602301-allied-playbook-g40-collection-of-essays.pdf), mainly Argothair and taamvan
