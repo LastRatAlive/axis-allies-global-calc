@@ -2,6 +2,7 @@
   "name": "axis-allies-global-calc",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Battle odds and searchable rules for Axis & Allies Global 1940 2nd Edition",
   "type": "module",
   "scripts": { "start": "node server.js", "test": "node --test" },

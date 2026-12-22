@@ -43,3 +43,7 @@ Needs Node 22 or later and poppler (`pdftotext`, `pdfinfo`, `pdftoppm`). There a
 npm test
 npm start
 ```
+
+## License
+
+The code is under the [MIT License](LICENSE). It does not cover the rulebooks or the Axis & Allies name, which belong to their owners.
