@@ -1,0 +1,6 @@
+rules
+test
+.git
+.env
+.claude
+README.md

@@ -1,0 +1,15 @@
+services:
+  axis-allies-global-calc:
+    build: .
+    container_name: axis-allies-global-calc
+    ports:
+      # Port on the server : port in the container. Set HOST_PORT in .env to change it.
+      - "${HOST_PORT:-8080}:8080"
+    volumes:
+      - ./rules:/rules:ro
+    read_only: true
+    tmpfs: [/tmp]
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped

@@ -1,0 +1,6 @@
+# Rulebooks are copyrighted: keep them out of git.
+rules/*
+!rules/.gitkeep
+.env
+node_modules
+.claude/

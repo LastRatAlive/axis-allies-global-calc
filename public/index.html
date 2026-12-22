@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d3a4a">
+<title>Axis &amp; Allies Global Calc &amp; Rules</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header>
+  <h1>Axis &amp; Allies Global <span>Calc &amp; Rules</span></h1>
+  <nav aria-label="Sections">
+    <a href="#battle" data-tab="battle">Battle</a>
+    <a href="#raid" data-tab="raid">Raid</a>
+    <a href="#rules" data-tab="rules">Rules</a>
+    <a href="#units" data-tab="units">Units</a>
+  </nav>
+</header>
+
+<main>
+<section id="tab-battle">
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Battle type">
+      <button type="button" data-type="land">Land</button>
+      <button type="button" data-type="sea">Sea</button>
+    </div>
+    <button type="button" id="swap">Swap sides</button>
+    <button type="button" id="clear">Clear</button>
+  </div>
+  <div class="split">
+    <div>
+      <div class="board">
+        <div class="row head"><strong class="att">Attacker</strong><span></span><strong class="def">Defender</strong></div>
+        <div id="rows"></div>
+        <div class="row foot"><span id="att-tuv"></span><span>Value in IPCs</span><span id="def-tuv"></span></div>
+      </div>
+      <div id="shore" class="panel">
+        <h2>Shore bombardment</h2>
+        <p class="note">Only if there was no sea battle in that zone. One ship fires per land unit coming off transports.</p>
+        <div class="fields" id="shore-fields"></div>
+      </div>
+      <details class="panel" id="options">
+        <summary>Tactics and order of loss</summary>
+        <div id="opt-fields"></div>
+        <div class="orders">
+          <div><h3 class="att">Attacker loses first</h3><ol id="order-att"></ol></div>
+          <div><h3 class="def">Defender loses first</h3><ol id="order-def"></ol></div>
+        </div>
+        <button type="button" id="order-reset">Reset order</button>
+      </details>
+    </div>
+    <div id="result" class="result" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="tab-raid" hidden>
+  <div class="split">
+    <div class="panel">
+      <h2>Bombing raid</h2>
+      <div class="seg" id="targets" role="group" aria-label="Target"></div>
+      <div class="fields" id="raid-fields"></div>
+    </div>
+    <div id="raid-result" class="result" aria-live="polite"></div>
+  </div>
+</section>
+
+<section id="tab-rules" hidden>
+  <div id="finder">
+  <form id="search" role="search">
+    <label for="q">Search the rulebooks</label>
+    <input id="q" type="search" autocomplete="off" autocapitalize="off" enterkeyhint="search" placeholder="scramble, aa gun, strict neutrals">
+  </form>
+  <div id="books"></div>
+  <div id="hits" aria-live="polite"></div>
+  </div>
+  <div id="reader" hidden></div>
+</section>
+
+<section id="tab-units" hidden>
+  <div class="scroll"><table id="unit-table"></table></div>
+</section>
+</main>
+
+<dialog id="viewer" aria-label="Rulebook page">
+  <div class="viewer-bar">
+    <button type="button" id="prev" aria-label="Previous page">&larr;</button>
+    <span id="where"></span>
+    <button type="button" id="next" aria-label="Next page">&rarr;</button>
+    <button type="button" id="zoom">Zoom</button>
+    <button type="button" id="close">Close</button>
+  </div>
+  <div id="sheet"><img id="page" alt=""></div>
+</dialog>
+</body>
+</html>
