@@ -13,6 +13,12 @@ Battle odds and searchable rules for Axis & Allies Global 1940, 2nd Edition. One
 
 <img src="docs/battle-phone.png" width="300" alt="Sea battle on a phone, with the odds pinned above the unit list">
 
+The strategy guides, one per power. Each keeps what the rulebooks say apart from the advice:
+
+<img src="docs/guides-list.png" width="620" alt="The Guides tab: Fundamentals, then all nine powers in turn order with their starting income">
+
+<img src="docs/guide-rules.png" width="300" alt="Germany's guide on a phone: its political rules and bonus income, from the rulebooks"> <img src="docs/guide-strategy.png" width="300" alt="Germany's guide scrolled down: strategy advice, labelled as opinion, with turn 1 odds">
+
 This is an unofficial fan project, not affiliated with or endorsed by Hasbro or Renegade Game Studios. It includes no rulebooks: supply your own copies.
 
 ## Run it
