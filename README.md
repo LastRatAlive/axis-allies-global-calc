@@ -11,6 +11,16 @@ Battle odds and searchable rules for Axis & Allies Global 1940, 2nd Edition. One
 - **Units**: cost, attack, defense and move for every unit.
 - **Setup**: a tick-off checklist of every power's starting units for the combined Global game, with the changes the Global rules make to the box charts. Ticks stay on each player's device.
 
+The shared game tracker, on a monitor by the board:
+
+![Monitor view: Germany playing on the Europe board and the United States on the Pacific board, with clocks, Axis victory cities, bomb damage, and IPCs for every power and each side](docs/game-monitor.png)
+
+And on a phone, for whoever's turn it is:
+
+<img src="docs/game-turn.png" width="300" alt="Germany's turn on a phone: who is next, war buttons, IPCs to spend, and a damaged factory to repair"> <img src="docs/game-capture.png" width="300" alt="Ending Germany's turn: nearby territories to mark as captured, bonus income ticked from the map, and the total to collect">
+
+The odds calculator:
+
 ![Land battle on a computer: units for each side on the left, odds and likely endings on the right](docs/battle-desktop.png)
 
 <img src="docs/battle-phone.png" width="300" alt="Sea battle on a phone, with the odds pinned above the unit list">
