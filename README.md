@@ -35,11 +35,32 @@ This is an unofficial fan project, not affiliated with or endorsed by Hasbro or 
 
 ## Run it
 
+You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose, and git. Docker Desktop includes Compose.
+
 ```bash
+git clone https://github.com/LastRatAlive/axis-allies-global-calc.git
+cd axis-allies-global-calc
 docker compose up -d --build
 ```
 
-Then open `http://<server>:8080`. To use another port, put `HOST_PORT=80` (for example) in a `.env` file next to `compose.yaml`.
+Then open `http://<server>:8080`, or `http://localhost:8080` on the same computer. Everything works straight away except the Rules tab and the guides' page links, which need [your own rulebook PDFs](#add-the-rulebooks).
+
+If you see "port is already allocated", something else is using 8080. Put `HOST_PORT=8090` (or any free port) in a file named `.env` next to `compose.yaml`, and run the last command again.
+
+There is no login, and anyone who can open the app can change the game, so keep it on your home network rather than the open internet.
+
+### Update it
+
+From the same folder:
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+Your rulebooks, settings and the game in progress are kept. Reload the page on every device afterwards. If you have edited the guides, git may ask you to commit or stash your changes first.
+
+To stop the app, run `docker compose down`. Don't add `-v`: that deletes the saved games.
 
 ## Add the rulebooks
 
