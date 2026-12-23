@@ -1,5 +1,6 @@
 import { BUYERS, FACILITIES, GROUPS, ADVICE, priceOf, freshBasket, total, canAdd, fill, breakthrough } from './buy.js';
 import { SETUP, pieces } from './setup.js';
+import { gameTab } from './track.js';
 import { UNITS, ROSTER, DEFAULT_ORDER, TARGETS, runRaids } from './engine.js';
 
 const $ = s => document.querySelector(s);
@@ -246,6 +247,10 @@ function drawBuy() {
       b.items.upgrade && b.damage > b.repair ? warn('A damaged minor factory must be fully repaired when you upgrade it.') : null,
       el('p', { className: 'basket', textContent: [list, b.dice ? `${b.dice} research ${b.dice === 1 ? 'die' : 'dice'} (${pct(breakthrough(b.dice))} chance of a breakthrough)` : ''].filter(Boolean).join(', ') || 'Nothing bought yet.' }),
       el('dl', { className: 'facts' }, ...fact('Spent', `${t.spent} IPCs`), ...fact('Attack strength added', t.attack), ...fact('Defense strength added', t.defense)),
+      game.running() && t.spent ? el('button', { type: 'button', className: 'go', disabled: over || t.room < 0, textContent: `Confirm for ${buyer.name}: ${t.spent} IPCs`, onclick: async () => {
+        const items = Object.fromEntries(Object.entries(b.items).filter(([, n]) => n));
+        if (await game.send({ type: 'buy', who: buyer.id, cost: t.spent, items })) { b.items = {}; b.repair = 0; b.dice = 0; b.ipcs = t.left; saveBuy(); location.hash = 'game'; }
+      } }) : null,
       el('div', { className: 'bar' }, el('button', { type: 'button', disabled: !fits, textContent: fits ? `Add ${fits} infantry` : 'Can’t add infantry', onclick: () => { b.items.inf = (b.items.inf || 0) + fits; drawBuy(); } }),
         el('button', { type: 'button', textContent: 'Clear', onclick: () => { b.items = {}; b.repair = 0; b.dice = 0; drawBuy(); } }),
         el('button', { type: 'button', textContent: 'Reset to turn 1', onclick: () => { buy.baskets[buyer.id] = freshBasket(buyer); drawBuy(); } })),
@@ -438,16 +443,25 @@ function setup(id) {
   scrollTo(0, 0);
 }
 
+// ---- Game tab: shared by everyone, see track.js ----
+const game = gameTab({ $, el, stepper, check, onBuy(id, ipcs) {
+  const buyer = BUYERS.find(b => b.id === id), b = buy.baskets[id] ||= freshBasket(buyer);
+  b.ipcs = ipcs; buy.who = id; location.hash = 'buy';
+} });
+
 // ---- Tabs ----
 function route() {
   const [name, doc, section] = location.hash.slice(1).split('/');
-  const tab = ['battle', 'raid', 'buy', 'rules', 'guides', 'units', 'setup'].includes(name) ? name : 'battle';
+  const tab = ['game', 'tv', 'battle', 'raid', 'buy', 'rules', 'guides', 'units', 'setup'].includes(name) ? name : 'battle';
   if ($('#viewer').open) $('#viewer').close();
   document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== 'tab-' + tab; });
   document.querySelectorAll('nav a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.body.classList.toggle('tv', tab === 'tv');
+  game.show(tab);
   if (tab === 'guides') guides(doc);
+  if (tab === 'buy') drawBuy();
   if (tab === 'setup') setup(doc);
   if (tab === 'rules') { read(doc, section === undefined ? -1 : Number(section)); if (doc) return; loadDocs(); if (matchMedia('(pointer: fine)').matches) $('#q').focus(); }
 }
 addEventListener('hashchange', route);
-drawBattle(); drawRaid(); drawBuy(); route();
+drawBattle(); drawRaid(); route(); drawBuy();

@@ -9,9 +9,13 @@ services:
       - ./rules:/rules:ro
       # Edit a guide on the server and reload the page: no rebuild needed.
       - ./guides:/app/guides:ro
+      # The game being tracked. `docker compose down -v` would delete it.
+      - game:/data
     read_only: true
     tmpfs: [/tmp]
     init: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
+volumes:
+  game:
