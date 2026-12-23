@@ -140,3 +140,9 @@ dialog[open] { display: flex; flex-direction: column; } dialog::backdrop { backg
 @media (max-width: 620px) { nav a { padding: 10px 2px; font-size: .84rem; } }
 .tv-side .tv-total { background: var(--line); } .tv-side.axis { grid-template-columns: repeat(4, 1fr); } .tv-side.allies { grid-template-columns: repeat(8, 1fr); }
 .money tr:last-child th { border: 0; }
+.turn-form input[type=search] { width: 100%; min-height: 42px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+.finds { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 6px; margin-top: 8px; max-height: 340px; overflow-y: auto; } .finds button { text-align: left; padding: 6px 10px; line-height: 1.2; font-size: .92rem; } .finds small { display: block; color: var(--soft); font-size: .78rem; margin-top: 2px; } .finds .note, .finds .plain { grid-column: 1 / -1; }
+.finds button { min-width: 0; overflow-wrap: anywhere; }
+.wars { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; } .wars button { padding: 6px 10px; font-size: .9rem; } .at-war { color: var(--on); background: var(--att); border-radius: 6px; padding: 5px 10px; font-size: .87rem; font-weight: 600; }
+.raid { margin: 10px 0; } .site { display: grid; gap: 4px; margin: 8px 0; } .fac { text-align: right; } .log li .fac span { display: block; } .hurt { color: var(--att); font-weight: 600; }
+.tv-damage { font-size: 2.4vmin; color: var(--soft); } .tv-damage span { color: var(--att); margin-right: 2vmin; }

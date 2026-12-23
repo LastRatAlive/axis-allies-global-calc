@@ -226,7 +226,7 @@ function drawBuy() {
     ...(china ? [panel('Land', unit('inf'), unit('art'), el('p', { className: 'note', textContent: 'China can’t buy anything else, and needs no factory. New units can go in any Chinese territory you control, including ones captured this turn.' }))]
       : [...Object.entries(GROUPS).map(([t, keys]) => panel(t, ...keys.map(unit))),
         panel('Factories and bases', ...Object.entries(FACILITIES).map(([k, f]) => line(k, f.name, f.note))),
-        panel('Factory space', el('p', { className: 'note', textContent: 'Count only factories you have held since the start of this turn.' }), num('Major factories', 'major'), num('Minor factories', 'minor'), num('Damage on them', 'damage'), num('Damage to repair now', 'repair')),
+        panel('Factory space', el('p', { className: 'note', textContent: 'Count only factories you have held since the start of this turn.' }), num('Major factories', 'major'), num('Minor factories', 'minor'), num('Damage on them', 'damage'), game.running() ? el('p', { className: 'note', textContent: 'A game is running: repair on the power’s turn card first, then tap Buy there to update these numbers.' }) : num('Damage to repair now', 'repair')),
         el('details', { className: 'panel', open: !!(b.dice || b.shipyards || b.production) }, el('summary', { textContent: 'Technology (optional rule)' }),
           el('div', { className: 'fields' }, el('div', { className: 'field buy' }, el('span', {}, 'Research dice', el('small', { textContent: '5 IPCs each. Any 6 is a breakthrough.' })), stepper('Research dice', () => b.dice || 0, v => { b.dice = v; sums(); }, 'd'))),
           el('p', { className: 'note', textContent: 'Tick these once you have them:' }),
@@ -249,7 +249,7 @@ function drawBuy() {
       el('dl', { className: 'facts' }, ...fact('Spent', `${t.spent} IPCs`), ...fact('Attack strength added', t.attack), ...fact('Defense strength added', t.defense)),
       game.running() && t.spent ? el('button', { type: 'button', className: 'go', disabled: over || t.room < 0, textContent: `Confirm for ${buyer.name}: ${t.spent} IPCs`, onclick: async () => {
         const items = Object.fromEntries(Object.entries(b.items).filter(([, n]) => n));
-        if (await game.send({ type: 'buy', who: buyer.id, cost: t.spent, items })) { b.items = {}; b.repair = 0; b.dice = 0; b.ipcs = t.left; saveBuy(); location.hash = 'game'; }
+        if (await game.purchase(buyer.id, t.spent, items)) { b.items = {}; b.repair = 0; b.dice = 0; b.ipcs = t.left; saveBuy(); location.hash = 'game'; }
       } }) : null,
       el('div', { className: 'bar' }, el('button', { type: 'button', disabled: !fits, textContent: fits ? `Add ${fits} infantry` : 'Can’t add infantry', onclick: () => { b.items.inf = (b.items.inf || 0) + fits; drawBuy(); } }),
         el('button', { type: 'button', textContent: 'Clear', onclick: () => { b.items = {}; b.repair = 0; b.dice = 0; drawBuy(); } }),
@@ -444,9 +444,10 @@ function setup(id) {
 }
 
 // ---- Game tab: shared by everyone, see track.js ----
-const game = gameTab({ $, el, stepper, check, onBuy(id, ipcs) {
+const game = gameTab({ $, el, stepper, check, onBuy(id, ipcs, factories) {
   const buyer = BUYERS.find(b => b.id === id), b = buy.baskets[id] ||= freshBasket(buyer);
-  b.ipcs = ipcs; buy.who = id; location.hash = 'buy';
+  Object.assign(b, factories, { ipcs, repair: 0 }); // the game knows the factories and the damage on them
+  buy.who = id; location.hash = 'buy';
 } });
 
 // ---- Tabs ----

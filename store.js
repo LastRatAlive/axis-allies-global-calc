@@ -1,9 +1,9 @@
 // Keeps the shared game in one JSON file, written whole each time so a crash can't leave half a game.
 import { mkdirSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import path from 'node:path';
-import { apply, begin, replay, GameError } from './public/game.js';
+import { apply, begin, replay, spentThisRound, GameError } from './public/game.js';
 
-const FIELDS = ['type', 'who', 'cost', 'items', 'lane', 'turn', 'captures', 'bonus', 'convoy', 'to', 'round', 'on', 'war', 'place', 'ipcs', 'split'];
+const FIELDS = ['type', 'who', 'cost', 'items', 'lane', 'turn', 'captures', 'bonus', 'convoy', 'to', 'round', 'on', 'war', 'place', 'ipcs', 'split', 'built', 'by', 'what', 'hits', 'n'];
 
 export class Store {
   constructor(dir) {
@@ -54,7 +54,7 @@ export class Store {
       // Change what a finished turn captured or collected, then replay everything after it.
       const i = events.findIndex(x => x.id === input.id);
       if (i < 1 || events[i].type !== 'end' || events[i].void) throw new GameError('Only a finished turn can be changed.');
-      const next = events.with(i, { ...events[i], captures: input.captures, bonus: input.bonus, convoy: input.convoy, edited: now });
+      const next = events.with(i, { ...events[i], captures: input.captures, bonus: input.bonus, convoy: input.convoy, built: input.built, edited: now });
       replay(events.slice(0, i).concat(next[i])); // a mistake in the change itself gets its own message
       try { replay(next); } catch (err) {
         if (err instanceof GameError) throw new GameError(`That change clashes with a later entry: ${err.message} Use a correction instead.`);
@@ -70,6 +70,8 @@ export class Store {
       return;
     }
     const { state } = replay(events);
+    // The phone says how much it thinks this power has spent; if that's out of date, someone else just bought.
+    if (e.type === 'buy' && Object.hasOwn(input, 'seen') && input.seen !== spentThisRound(state, input.who)) throw new GameError('Someone else just confirmed a purchase for this power. Check what was bought before adding more.');
     apply(state, e);
     this.save([...events, e]);
   }

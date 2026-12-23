@@ -3,6 +3,7 @@
 // Turn order, objectives, income and capture rules: Europe rulebook, PDF pages 22 to 26 and 36 to 40.
 import { UNITS } from './engine.js';
 import { BUYERS, FACILITIES } from './buy.js';
+import { SETUP } from './setup.js';
 
 export const NAMES = Object.fromEntries(BUYERS.map(b => [b.id, b.name]));
 const AXIS = new Set(['germany', 'japan', 'italy']);
@@ -39,6 +40,38 @@ const CITIES = {
 };
 export const CITIES_TO_WIN = { europe: 8, pacific: 6 };
 
+// ---- Factories and bases ----
+export const KINDS = { factory: 'factory', air: 'air base', naval: 'naval base' };
+const BUILDS = { minor: 'factory', major: 'factory', upgrade: 'factory', air: 'air', naval: 'naval' };
+function startingFacilities() {
+  const out = Object.fromEntries([...LAND.keys()].map(n => [n, { factory: null, air: false, naval: false, damage: { factory: 0, air: 0, naval: 0 } }]));
+  for (const p of SETUP) for (const m of p.maps) for (const x of m.spots) {
+    const f = out[x.place]; if (!f) continue;
+    f.factory = /(major|minor) factory/.exec(x.units)?.[1] || f.factory;
+    f.air ||= /air base/.test(x.units); f.naval ||= /naval base/.test(x.units);
+  }
+  return out;
+}
+export const maxDamage = (f, what) => what === 'factory' && f.factory === 'major' ? 20 : 6;
+export const label = (f, what) => what === 'factory' ? `${f.factory} factory` : KINDS[what];
+// Every facility on ground that passes the test.
+export const facilities = (s, test) => Object.entries(s.fac).filter(([place]) => test(s.control[place])).flatMap(([place, f]) => Object.keys(KINDS).filter(k => f[k]).map(what => ({ place, what, name: label(f, what), damage: f.damage[what], max: maxDamage(f, what) })));
+// What the Buy tab needs. Damage past a factory's own capacity can't eat into another factory's.
+export function factoriesOf(s, id) {
+  const r = { major: 0, minor: 0, damage: 0 };
+  for (const x of facilities(s, o => o === id)) if (x.what === 'factory') { const k = s.fac[x.place].factory; r[k]++; r.damage += Math.min(x.damage, k === 'major' ? 10 : 3); }
+  return r;
+}
+// Where a purchased facility may go: ground held since before this turn. Islands and coastlines are left to the players.
+export function canBuild(s, id, item, place) {
+  const t = LAND.get(place), f = s.fac[place];
+  if (!t || s.control[place] !== id) return false;
+  if (item === 'air' || item === 'naval') return !f[item];
+  if (item === 'minor') return !f.factory && t.value >= 2;
+  if (t.original !== id || t.value < 3) return false;
+  return item === 'major' ? !f.factory : f.factory === 'minor' && !f.damage.factory;
+}
+
 // ---- Reading the state ----
 export const holds = (s, id, ...places) => places.every(p => s.control[p] === id);
 export const sideHolds = (s, side, ...places) => places.every(p => sideOf(s.control[p]) === side);
@@ -49,6 +82,15 @@ export const burmaRoad = s => sideHolds(s, 'allies', 'India', 'Burma', 'Yunnan',
 const usAtWar = s => s.war.usJapan || s.war.usEurope;
 
 export const WARS = { sovietEurope: 'Soviet Union at war with Germany or Italy', japanUk: 'Japan at war with the UK and ANZAC', usJapan: 'US at war with Japan', usEurope: 'US at war with Germany or Italy' };
+
+// The wars each power can start or be drawn into, as shown on its turn card. Only wars that change a bonus,
+// a restriction or the US factories are tracked.
+const EURO = 'Germany or Italy';
+export const WAR_CHOICES = {
+  germany: [['sovietEurope', 'the Soviet Union'], ['usEurope', 'the US']], italy: [['sovietEurope', 'the Soviet Union'], ['usEurope', 'the US']],
+  'soviet-union': [['sovietEurope', EURO]], japan: [['japanUk', 'the UK and ANZAC'], ['usJapan', 'the US']],
+  'united-states': [['usJapan', 'Japan'], ['usEurope', EURO]], 'uk-pacific': [['japanUk', 'Japan']], uk: [['japanUk', 'Japan']], anzac: [['japanUk', 'Japan']],
+};
 
 // National objectives. due(s) is what the map and the war switches say; ask = something only the board can show
 // (ships, land units), so it is offered when possible but never ticked for the players. Every one can be overruled when collecting.
@@ -148,6 +190,13 @@ export function canTake(s, c, place) {
   if (now === 'dutch') return sideOf(by) === 'axis' || by === 'anzac' || by.startsWith('uk');
   return true;
 }
+// A strict neutral, or a power the switches say you aren't at war with: possible, but not the likely pick.
+export function unlikely(s, c, place) {
+  const a = c.econs[0], b = s.control[place], pair = (x, y) => (x.includes(a) && y.includes(b)) || (y.includes(a) && x.includes(b));
+  const euro = ['germany', 'italy'];
+  return b === 'strict' || (!s.war.sovietEurope && pair(['soviet-union'], euro)) || (!s.war.usEurope && pair(['united-states'], euro)) || (!s.war.usJapan && pair(['united-states'], ['japan']))
+    || (!s.war.japanUk && pair(['japan'], ['uk-europe', 'uk-pacific', 'anzac', 'dutch']) && b !== 'japan');
+}
 function take(s, c, places) {
   const notes = [];
   const capitals = new Map(Object.entries(CAPITAL).map(([id, p]) => [p, id]));
@@ -173,6 +222,11 @@ function take(s, c, places) {
     if (sideOf(t.home) === sideOf(t.by) && !capitalLost(s, t.home)) s.control[t.place] = t.home;
     notes.push(s.control[t.place] === t.by ? `${NAMES[t.by]} captured ${t.place}` : `${t.place} liberated for ${NAMES[s.control[t.place]]}`);
   }
+  for (const t of taken) {
+    const f = s.fac[t.place];
+    if (t.home === 'china' && f.factory && sideOf(t.by) === 'allies') { f.factory = null; f.damage.factory = 0; notes.push(`The factory in ${t.place} is removed`); }
+    else if (f.factory === 'major' && s.control[t.place] !== t.home) { f.factory = 'minor'; f.damage.factory = Math.min(6, f.damage.factory); notes.push(`The factory in ${t.place} is now minor`); }
+  }
   return notes;
 }
 
@@ -193,7 +247,7 @@ const RUN = {
     if (cost > s.money[e.who]) fail(`${NAMES[e.who]} has only ${s.money[e.who]} IPCs.`);
     s.money[e.who] -= cost;
     row(s, e.who).spent += cost;
-    s.last[e.who] = { round: s.round, items, cost };
+    for (const k of Object.keys(BUILDS)) if (items[k]) { const p = s.pending[e.who] ||= {}; p[k] = (p[k] || 0) + items[k]; }
     const bought = Object.entries(items).filter(([, n]) => n).map(([k, n]) => `${n} ${(UNITS[k] || FACILITIES[k]).name}`).join(', ');
     return [`${NAMES[e.who]} spent ${cost} IPCs${bought ? `: ${bought}` : ''}`];
   },
@@ -202,7 +256,16 @@ const RUN = {
     if (!c || e.turn !== turnKey(s, e.lane)) fail('Someone already ended that turn.');
     const places = list(e.captures);
     if (!places.every(p => LAND.has(p))) fail('Unknown territory.');
-    const pays = collects(s, e.lane), notes = take(s, c, places);
+    // New facilities can't go on ground captured this turn, so they are placed first.
+    const built = list(e.built).map(b => {
+      const { item, place } = obj(b), id = c.econs.find(x => s.pending[x]?.[item] > 0 && canBuild(s, x, item, place));
+      if (!has(BUILDS, item) || !id) fail(`That ${has(FACILITIES, item) ? FACILITIES[item].name.toLowerCase() : 'facility'} can’t go there.`);
+      const f = s.fac[place];
+      if (BUILDS[item] === 'factory') f.factory = item === 'minor' ? 'minor' : 'major'; else f[item] = true;
+      s.pending[id][item]--;
+      return `${NAMES[id]} built a ${label(f, BUILDS[item])} in ${place}`;
+    });
+    const pays = collects(s, e.lane), notes = [...built, ...take(s, c, places)];
     const chosen = obj(e.bonus), convoy = obj(e.convoy);
     for (const id of pays) {
       if (capitalLost(s, id)) { row(s, id).income = 0; notes.push(`${NAMES[id]} collects nothing: its capital is held by the enemy`); continue; }
@@ -248,7 +311,34 @@ const RUN = {
     if (!has(WARS, e.war) || typeof e.on !== 'boolean') fail('That entry isn’t valid.');
     const before = usAtWar(s);
     s.war[e.war] = e.on;
+    if (!before && usAtWar(s)) for (const p of ['Eastern United States', 'Central United States', 'Western United States']) if (s.control[p] === 'united-states' && s.fac[p].factory) s.fac[p].factory = 'major';
     return [`${WARS[e.war]}: ${e.on ? 'yes' : 'no'}`, ...(!before && usAtWar(s) ? ['The three US factories become major for free'] : [])];
+  },
+  raid(s, e) {
+    const f = has(s.fac, e.place) && s.fac[e.place];
+    if (!has(NAMES, e.by) || !f || !has(KINDS, e.what) || !f[e.what]) fail('There’s nothing there to bomb.');
+    if (sideOf(s.control[e.place]) === sideOf(e.by)) fail('That belongs to your own side.');
+    const max = maxDamage(f, e.what), was = f.damage[e.what];
+    f.damage[e.what] = Math.min(max, was + whole(e.hits, 200));
+    const now = f.damage[e.what];
+    return [`${NAMES[e.by]} bombed the ${label(f, e.what)} in ${e.place}: ${now - was} damage, now ${now} of ${max}`, ...(e.what !== 'factory' && was < 3 && now >= 3 ? [`The ${KINDS[e.what]} in ${e.place} is out of action`] : [])];
+  },
+  repair(s, e) {
+    const f = has(s.fac, e.place) && s.fac[e.place];
+    if (!f || !has(KINDS, e.what) || !has(NAMES, e.who) || s.control[e.place] !== e.who) fail('That can’t be repaired.');
+    if (capitalLost(s, e.who)) fail(`${NAMES[e.who]} can’t repair while its capital is held by the enemy.`);
+    const n = whole(e.n);
+    if (!n || n > f.damage[e.what]) fail(`It has ${f.damage[e.what]} damage.`);
+    if (n > s.money[e.who]) fail(`${NAMES[e.who]} has only ${s.money[e.who]} IPCs.`);
+    f.damage[e.what] -= n; s.money[e.who] -= n;
+    return [`${NAMES[e.who]} repaired ${n} damage to the ${label(f, e.what)} in ${e.place} for ${n} IPCs`];
+  },
+  facility(s, e) {
+    const f = has(s.fac, e.place) && s.fac[e.place];
+    if (!f || !has(KINDS, e.what) || (e.what === 'factory' ? ![null, 'minor', 'major'].includes(e.to) : typeof e.to !== 'boolean')) fail('That entry isn’t valid.');
+    f[e.what] = e.to;
+    f.damage[e.what] = e.to ? Math.min(f.damage[e.what], maxDamage(f, e.what)) : 0;
+    return [`Correction: ${e.place} has ${e.to ? `a ${label(f, e.what)}` : `no ${KINDS[e.what]}`}`];
   },
   fix(s, e) {
     const t = LAND.get(e.place);
@@ -265,10 +355,11 @@ const RUN = {
   resume(s) { fail('The clock is already running.'); },
 };
 export const span = ms => { const m = Math.round(ms / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min`; };
+export const spentThisRound = (s, id) => s.rounds[s.round]?.[id]?.spent || 0;
 const row = (s, id) => { const r = s.rounds[s.round] ||= {}; return r[id] ||= { income: 0, spent: 0 }; };
 
 export function begin(e) {
-  const s = { round: 1, split: e.split !== false, splitNext: e.split !== false, pausedAt: null, lanes: {}, war: {}, once: {}, clock: {}, rounds: {}, last: {},
+  const s = { round: 1, split: e.split !== false, splitNext: e.split !== false, pausedAt: null, lanes: {}, war: {}, once: {}, clock: {}, rounds: {}, pending: {}, fac: startingFacilities(),
     money: Object.fromEntries(BUYERS.map(b => [b.id, b.ipcs])), control: Object.fromEntries([...LAND.values()].map(t => [t.name, t.owner])) };
   startRound(s, e.at);
   return s;
@@ -293,7 +384,7 @@ export function apply(s, e) {
 export function replay(events) {
   const s = begin(events[0]), log = [{ id: events[0].id, at: events[0].at, type: 'start', round: 1, lines: ['Game started'] }];
   for (const e of events.slice(1)) {
-    const x = { id: e.id, at: e.at, type: e.type, lane: e.lane, round: s.round, edited: !!e.edited, void: !!e.void };
+    const x = { id: e.id, at: e.at, type: e.type, lane: e.lane, who: e.who, round: s.round, edited: !!e.edited, void: !!e.void };
     log.push({ ...x, lines: e.void ? e.lines : apply(s, e) });
   }
   return { state: s, log };

@@ -3,9 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { begin, apply, replay, LAND, BONUSES, automatic, production, current, turnKey, collects, roundDone, axisCities, canTake, GameError } from '../public/game.js';
+import { begin, apply, replay, factoriesOf, WARS, WAR_CHOICES, LAND, BONUSES, automatic, production, current, turnKey, collects, roundDone, axisCities, canTake, unlikely, sideOf, GameError } from '../public/game.js';
 import { SETUP } from '../public/setup.js';
 import { BUYERS } from '../public/buy.js';
+import { POSITION, nearest, matches } from '../public/places.js';
 import { Store } from '../store.js';
 
 const MIN = 60000;
@@ -140,4 +141,66 @@ test('a forgotten capture can be added to an old turn, and later income follows'
   assert.equal(now().money.france, 0); assert.equal(now().money.germany, 30 + 34 + 5 + 19);
   assert.throws(() => g.add({ type: 'edit', id: 3, captures: ['Atlantis'] }), /Unknown territory/);
   assert.throws(() => g.add({ type: 'edit', id: 1, captures: [] }), GameError);
+});
+test('captures are offered nearest first, and search knows city names', () => {
+  assert.deepEqual([...POSITION.keys()].sort(), [...LAND.keys()].sort());
+  const s = start(), first = (id, n) => { const c = { econs: [id] }, all = [...LAND.keys()], held = x => s.control[x];
+    return nearest(all.filter(x => canTake(s, c, x)), all.filter(x => held(x) === id), all.filter(x => held(x) !== id && sideOf(held(x)) === sideOf(id)), x => unlikely(s, c, x)).slice(0, n); };
+  assert.ok(first('germany', 3).includes('France')); assert.ok(first('germany', 8).includes('Yugoslavia'));
+  assert.ok(first('germany', 8).includes('Normandy/Bordeaux')); assert.ok(!first('germany', 8).includes('Eastern Poland'));
+  assert.ok(first('japan', 8).includes('Anhwe')); assert.ok(first('anzac', 3).includes('Dutch New Guinea'));
+  s.war.japanUk = true; assert.ok(!first('anzac', 12).includes('Finland')); assert.ok(first('japan', 8).includes('Kwangtung'));
+  s.war.sovietEurope = true; assert.ok(first('germany', 8).includes('Eastern Poland'));
+  const find = q => [...LAND.keys()].filter(n => matches(n, q));
+  assert.deepEqual(find('paris'), ['France']); assert.deepEqual(find('hong k'), ['Kwangtung']); assert.deepEqual(find('new gui'), ['New Guinea', 'Dutch New Guinea']);
+});
+test('two phones can’t both confirm the same purchase', () => {
+  const g = new Store(mkdtempSync(path.join(tmpdir(), 'game-'))), us = { type: 'buy', who: 'united-states', cost: 26, items: { inf: 2, ftr: 2 }, seen: 0 };
+  g.add({ type: 'start' }); g.add(us);
+  assert.throws(() => g.add(us), /already|just confirmed/);
+  g.add({ ...us, cost: 20, items: {}, seen: 26 }); // a deliberate extra buy is allowed
+  g.add({ type: 'undo', id: 2 }); // and undoing the first one still works
+  assert.equal(replay(g.game.events).state.money['united-states'], 32);
+});
+test('marking the US at war turns on its bonuses, and every war on a turn card is a real switch', () => {
+  for (const list of Object.values(WAR_CHOICES)) for (const [k] of list) assert.ok(k in WARS, k);
+  const s = start(); assert.deepEqual(due(s, 'united-states'), []);
+  const lines = apply(s, { type: 'war', war: 'usJapan', on: true, at: 0 });
+  assert.ok(lines.some(l => /factories become major/.test(l)));
+  assert.deepEqual(due(s, 'united-states'), ['home', 'pacific', 'americas', 'philippines']); assert.deepEqual(due(s, 'japan'), []);
+});
+test('starting factories match the Buy tab, and the US upgrade follows the war switch', () => {
+  const s = start();
+  for (const b of BUYERS) assert.deepEqual(factoriesOf(s, b.id), { major: b.major, minor: b.minor, damage: 0 }, b.id);
+  apply(s, { type: 'war', war: 'usEurope', on: true, at: 0 });
+  assert.deepEqual(factoriesOf(s, 'united-states'), { major: 3, minor: 0, damage: 0 });
+});
+test('bombing cuts production, is capped, and can be repaired by the owner', () => {
+  const s = start(), hit = (place, what, hits, by = 'uk-europe') => apply(s, { type: 'raid', by, place, what, hits, at: 0 });
+  hit('Western Germany', 'factory', 14); assert.equal(s.fac['Western Germany'].damage.factory, 14);
+  assert.deepEqual(factoriesOf(s, 'germany'), { major: 2, minor: 0, damage: 10 }); // the other factory still builds 10
+  hit('Western Germany', 'factory', 14); assert.equal(s.fac['Western Germany'].damage.factory, 20);
+  assert.ok(hit('Western Germany', 'naval', 9).some(l => /out of action/.test(l))); assert.equal(s.fac['Western Germany'].damage.naval, 6);
+  assert.throws(() => hit('Poland', 'factory', 3), GameError); assert.throws(() => hit('United Kingdom', 'factory', 3), /own side/);
+  apply(s, { type: 'repair', who: 'germany', place: 'Western Germany', what: 'factory', n: 12, at: 0 });
+  assert.equal(s.money.germany, 18); assert.equal(s.fac['Western Germany'].damage.factory, 8);
+  assert.throws(() => apply(s, { type: 'repair', who: 'germany', place: 'Western Germany', what: 'factory', n: 9, at: 0 }), GameError);
+  assert.throws(() => apply(s, { type: 'repair', who: 'italy', place: 'Western Germany', what: 'factory', n: 1, at: 0 }), GameError);
+});
+test('captured factories shrink, and Japanese ones on Chinese ground disappear', () => {
+  const s = start(false);
+  apply(s, { type: 'raid', by: 'germany', place: 'France', what: 'factory', hits: 9, at: 0 });
+  end(s, 'all', { captures: ['France'] });
+  assert.equal(s.fac.France.factory, 'minor'); assert.equal(s.fac.France.damage.factory, 6);
+  s.fac.Kiangsu.factory = 'minor'; until(s, 'all', 'china'); end(s, 'all', { captures: ['Kiangsu'] });
+  assert.equal(s.fac.Kiangsu.factory, null);
+});
+test('bought facilities are placed once, where the rules allow', () => {
+  const s = start(false);
+  apply(s, { type: 'buy', who: 'germany', cost: 27, items: { minor: 1, naval: 1 }, at: 0 });
+  const t = turnKey(s, 'all'), go = built => apply(structuredClone(s), { type: 'end', lane: 'all', turn: t, at: 0, captures: ['France'], built });
+  assert.throws(() => go([{ item: 'minor', place: 'France' }]), GameError); assert.throws(() => go([{ item: 'air', place: 'Norway' }]), GameError);
+  assert.throws(() => go([{ item: 'naval', place: 'Norway' }, { item: 'naval', place: 'Denmark' }]), GameError);
+  apply(s, { type: 'end', lane: 'all', turn: t, at: 0, built: [{ item: 'minor', place: 'Romania' }] });
+  assert.equal(s.fac.Romania.factory, 'minor'); assert.deepEqual(s.pending.germany, { minor: 0, naval: 1 });
 });
