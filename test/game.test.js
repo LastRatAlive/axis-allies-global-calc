@@ -204,3 +204,36 @@ test('bought facilities are placed once, where the rules allow', () => {
   apply(s, { type: 'end', lane: 'all', turn: t, at: 0, built: [{ item: 'minor', place: 'Romania' }] });
   assert.equal(s.fac.Romania.factory, 'minor'); assert.deepEqual(s.pending.germany, { minor: 0, naval: 1 });
 });
+const EIGHT = ['France', 'Novgorod', 'Volgograd', 'Egypt', 'Russia']; // with Berlin, Rome and Warsaw
+const round = s => { for (const l of Object.keys(s.lanes)) while (current(s, l)) end(s, l); return apply(s, { type: 'round', round: s.round, at: 0 }); };
+test('the Axis wins when the power that took the last city starts its next turn', () => {
+  for (const split of [true, false]) {
+    const s = start(split), lane = split ? 'europe' : 'all'; if (split) end(s, 'opening');
+    until(s, lane, 'italy'); end(s, lane, { captures: EIGHT });
+    assert.deepEqual([s.hold.europe.by, s.won], ['italy', null]);
+    round(s); if (split) end(s, 'opening');
+    until(s, lane, split ? 'uk-europe' : 'uk'); assert.equal(s.won, null); // Germany's turn came and went: not enough
+    end(s, lane); assert.equal(s.won.side, 'axis');
+  }
+});
+test('losing a city in between resets the count', () => {
+  const s = start(false); end(s, 'all', { captures: EIGHT });
+  until(s, 'all', 'uk'); assert.ok(end(s, 'all', { captures: ['Egypt'] }).some(l => /no longer/.test(l)));
+  round(s); assert.equal(s.won, null); assert.deepEqual(s.hold, {});
+  end(s, 'all', { captures: ['Egypt'] }); assert.equal(s.hold.europe.round, 2);
+  round(s); assert.equal(s.won.goal, 'europe');
+});
+test('the Axis needs a capital of its own, and may free one to win', () => {
+  const s = start(false); s.control.Germany = s.control['Southern Italy'] = s.control.Japan = 'united-states';
+  for (const p of ['Novgorod', 'Volgograd', 'Egypt', 'Russia', 'United Kingdom', 'Ontario']) s.control[p] = 'germany';
+  s.hold = {}; end(s, 'all', { captures: ['France'] }); assert.ok(s.hold.europe);
+  round(s); assert.equal(s.won, null); assert.equal(s.hold.europe.full, true);
+  end(s, 'all', { captures: ['Germany'] }); assert.equal(s.won.side, 'axis');
+});
+test('the Allies win with Berlin, Rome and Tokyo held for a round, and the Pacific counts on its own', () => {
+  const s = start(false); s.control.Germany = 'soviet-union'; s.control['Southern Italy'] = 'uk-europe';
+  until(s, 'all', 'united-states'); end(s, 'all', { captures: ['Japan'] }); assert.equal(s.hold.allies.by, 'united-states');
+  round(s); until(s, 'all', 'japan'); assert.equal(s.won, null); end(s, 'all'); assert.equal(s.won.side, 'allies');
+  const p = start(); end(p, 'opening'); end(p, 'pacific', { captures: ['Kwangtung', 'Philippines', 'Hawaiian Islands', 'India'] });
+  assert.equal(p.hold.pacific.by, 'japan'); round(p); assert.equal(p.won, null); end(p, 'opening'); assert.equal(p.won.goal, 'pacific');
+});

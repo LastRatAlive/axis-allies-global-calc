@@ -38,7 +38,6 @@ const CITIES = {
   europe: ['Germany', 'Southern Italy', 'Poland', 'France', 'United Kingdom', 'Novgorod', 'Volgograd', 'Russia', 'Egypt', 'Ontario', 'Eastern United States'],
   pacific: ['Japan', 'Kiangsu', 'Kwangtung', 'Philippines', 'Hawaiian Islands', 'Western United States', 'India', 'New South Wales'],
 };
-export const CITIES_TO_WIN = { europe: 8, pacific: 6 };
 
 // ---- Factories and bases ----
 export const KINDS = { factory: 'factory', air: 'air base', naval: 'naval base' };
@@ -359,13 +358,53 @@ export const spentThisRound = (s, id) => s.rounds[s.round]?.[id]?.spent || 0;
 const row = (s, id) => { const r = s.rounds[s.round] ||= {}; return r[id] ||= { income: 0, spent: 0 }; };
 
 export function begin(e) {
-  const s = { round: 1, split: e.split !== false, splitNext: e.split !== false, pausedAt: null, lanes: {}, war: {}, once: {}, clock: {}, rounds: {}, pending: {}, fac: startingFacilities(),
+  const s = { round: 1, split: e.split !== false, splitNext: e.split !== false, pausedAt: null, lanes: {}, war: {}, once: {}, clock: {}, rounds: {}, pending: {}, hold: {}, won: null, fac: startingFacilities(),
     money: Object.fromEntries(BUYERS.map(b => [b.id, b.ipcs])), control: Object.fromEntries([...LAND.values()].map(t => [t.name, t.owner])) };
   startRound(s, e.at);
   return s;
 }
+// ---- Winning (Europe rulebook, PDF pages 27 and 35) ----
+// Reach a goal, keep it until the power that reached it starts its next turn, and hold one of your own capitals.
+export const GOALS = {
+  europe: { side: 'axis', need: 8, label: 'Axis cities, Europe', what: 'Europe victory cities', count: s => axisCities(s, 'europe') },
+  pacific: { side: 'axis', need: 6, label: 'Axis cities, Pacific', what: 'Pacific victory cities', count: s => axisCities(s, 'pacific') },
+  allies: { side: 'allies', need: 3, label: 'Axis capitals taken', what: 'Axis capitals (Berlin, Rome and Tokyo)', count: s => ['Germany', 'Southern Italy', 'Japan'].filter(p => sideOf(s.control[p]) === 'allies').length },
+};
+const HOME = { axis: ['Germany', 'Southern Italy', 'Japan'], allies: ['Eastern United States', 'United Kingdom', 'France', 'Russia'] };
+const HOME_NAMES = { axis: 'Berlin, Rome or Tokyo', allies: 'Washington, London, Paris or Moscow' };
+const powerOf = id => id.startsWith('uk') ? 'uk' : id;
+export const powerName = id => id === 'uk' ? 'United Kingdom' : NAMES[id];
+const SIDE = { axis: 'The Axis', allies: 'The Allies' };
+function judge(s, actor) {
+  const lines = [];
+  for (const [k, g] of Object.entries(GOALS)) {
+    const n = g.count(s), hold = s.hold[k], home = HOME[g.side].some(p => sideOf(s.control[p]) === g.side);
+    if (n < g.need) {
+      if (hold) { delete s.hold[k]; if (!s.won) lines.push(`${SIDE[g.side]} no longer hold${g.side === 'axis' ? 's' : ''} ${g.need} ${g.what}`); }
+      continue;
+    }
+    if (!hold) {
+      // If the last city came from a correction, the round runs from whoever is recorded as its owner.
+      s.hold[k] = { by: actor && sideOf(actor === 'uk' ? 'uk-europe' : actor) === g.side ? actor : g.side === 'axis' ? 'germany' : 'united-states', round: s.round, full: false };
+      lines.push(`${SIDE[g.side]} now hold${g.side === 'axis' ? 's' : ''} ${n} ${g.what}. It’s a win if that’s still true when ${powerName(s.hold[k].by)} starts its next turn`);
+      continue;
+    }
+    if (!hold.full && s.round > hold.round) hold.full = Object.keys(s.lanes).some(id => { const c = current(s, id); return c && !c.partial && powerOf(c.econs[0]) === hold.by; });
+    if (hold.full && home && !s.won) { s.won = { side: g.side, goal: k, round: s.round }; lines.push(`${SIDE[g.side]} win${g.side === 'axis' ? 's' : ''} the game, having held ${g.need} ${g.what} for a full round`); }
+  }
+  return lines;
+}
+export const standing = s => Object.entries(s.hold).filter(() => !s.won).map(([k, h]) => { const g = GOALS[k];
+  return h.full ? `${SIDE[g.side]} held ${g.need} ${g.what} for a full round, but need${g.side === 'axis' ? 's' : ''} ${HOME_NAMES[g.side]} to win.` : `${SIDE[g.side]} hold${g.side === 'axis' ? 's' : ''} ${g.count(s)} ${g.what}. It’s a win if that’s still true when ${powerName(h.by)} starts its next turn.`; });
+export const winner = s => s.won ? `${SIDE[s.won.side]} win${s.won.side === 'axis' ? 's' : ''}!` : '';
+
 // Changes the state it is given. Returns the lines for the log.
 export function apply(s, e) {
+  const c = e.type === 'end' && has(s.lanes, e.lane) ? current(s, e.lane) : null;
+  const actor = c ? powerOf(c.econs[0]) : e.type === 'fix' && has(NAMES, e.to) ? powerOf(e.to) : null;
+  return [...run(s, e), ...judge(s, actor)];
+}
+function run(s, e) {
   if (!has(RUN, e.type)) fail('Unknown entry.');
   if (s.pausedAt !== null) {
     // Clocks stop while paused: resuming moves every start time along by the length of the break.

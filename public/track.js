@@ -1,6 +1,6 @@
 // The Game tab and the TV view. The server holds the game; this polls it and sends entries.
-import { apply, replay, current, turnKey, collects, roundDone, canTake, unlikely, production, capitalLost, axisCities, burmaRoad, automatic, bonusValue, span, sideOf, ownerName, spentThisRound,
-  LAND, NAMES, WARS, WAR_CHOICES, facilities, factoriesOf, canBuild, BONUSES, LANE_NAMES, CITIES_TO_WIN } from './game.js';
+import { apply, replay, current, turnKey, collects, roundDone, canTake, unlikely, production, capitalLost, GOALS, standing, winner, burmaRoad, automatic, bonusValue, span, sideOf, ownerName, spentThisRound,
+  LAND, NAMES, WARS, WAR_CHOICES, facilities, factoriesOf, canBuild, BONUSES, LANE_NAMES } from './game.js';
 import { nearest, matches } from './places.js';
 import { FACILITIES } from './buy.js';
 
@@ -200,7 +200,7 @@ export function gameTab({ $, el, stepper, check, onBuy }) {
 
   // ---- Everything below the turn cards ----
   const panel = (id, title, ...kids) => el('details', { className: 'panel', open: openPanels.has(id), ontoggle: e => openPanels[e.target.open ? 'add' : 'delete'](id) }, el('summary', { textContent: title }), ...kids);
-  const cities = () => ['europe', 'pacific'].map(m => ({ m, n: axisCities(state, m), need: CITIES_TO_WIN[m] }));
+  const cities = () => Object.values(GOALS).map(g => ({ ...g, n: g.count(state) }));
   function standings() {
     const rows = side => { const ids = Object.keys(NAMES).filter(id => sideOf(id) === side), sum = f => ids.reduce((n, id) => n + f(id), 0), inc = id => capitalLost(state, id) ? 0 : production(state, id);
       return [...ids.map(id => el('tr', { className: capitalLost(state, id) ? 'out' : '' }, el('th', { scope: 'row', textContent: NAMES[id] }), el('td', { textContent: inc(id) }), el('td', { textContent: state.money[id] }))),
@@ -266,7 +266,7 @@ export function gameTab({ $, el, stepper, check, onBuy }) {
 
   const lost = () => offline ? el('p', { className: 'warn', role: 'status', textContent: 'Can’t reach the server. This may be out of date.' }) : null;
   const laneIds = () => state.split ? ['europe', 'pacific'] : ['all'];
-  const winning = () => cities().filter(x => x.n >= x.need).map(x => el('p', { className: 'warn', textContent: `The Axis holds ${x.n} ${cap(x.m)} victory cities. If it keeps ${x.need} for a full round, and still holds an Axis capital, it wins.` }));
+  const winning = () => state.won ? [el('div', { className: `won ${state.won.side}` }, el('strong', { textContent: winner(state) }), el('span', { textContent: 'You can play on. If something was entered wrong, fix it in the history and this goes away.' }))] : standing(state).map(t => el('p', { className: 'warn', textContent: t }));
   function drawGame() {
     const box = $('#tab-game');
     if (!state) {
@@ -281,7 +281,7 @@ export function gameTab({ $, el, stepper, check, onBuy }) {
       ...winning(), editing ? editPanel() : null,
       roundDone(state) ? el('div', { className: 'panel lane sync' }, el('h2', { textContent: `Round ${state.round} is done on both boards` }), note('Sync up, then start the next round together.'), button(`Start round ${state.round + 1}`, () => send({ type: 'round', round: state.round }), { className: 'go' })) : null,
       opening ? laneCard('opening') : el('div', { className: 'lanes' }, ...laneIds().map(laneCard)),
-      el('div', { className: 'panel' }, el('h2', { textContent: 'Standings' }), el('p', { className: 'cities' }, ...cities().map(x => el('span', {}, `Axis cities, ${cap(x.m)}: `, el('b', { textContent: `${x.n} of ${x.need}` })))), standings()),
+      el('div', { className: 'panel' }, el('h2', { textContent: 'Standings' }), el('p', { className: 'cities' }, ...cities().map(x => el('span', {}, `${x.label}: `, el('b', { textContent: `${x.n} of ${x.need}` })))), standings()),
       panel('war', 'Who’s at war', note('These decide which bonuses count.'), ...Object.entries(WARS).map(([k, t]) => check(t, () => !!state.war[k], on => send({ type: 'war', war: k, on })))),
       facilityPanel(), purchases(), history(), corrections(), rounds(),
       panel('settings', 'Game settings', check('Play both boards at once', () => state.splitNext, on => send({ type: 'split', on })), note(state.split === state.splitNext ? 'Changes take effect at the start of a round.' : `From next round: ${state.splitNext ? 'both boards at once' : 'one turn at a time'}.`),
@@ -303,8 +303,9 @@ export function gameTab({ $, el, stepper, check, onBuy }) {
     const powers = side => el('div', { className: `tv-side ${side}` }, total(side), ...Object.keys(NAMES).filter(id => sideOf(id) === side).map(id => el('div', { className: capitalLost(state, id) ? 'out' : '' },
       el('span', { textContent: NAMES[id] }), el('b', { textContent: state.money[id] }), el('small', { textContent: capitalLost(state, id) ? 'capital lost' : `+${production(state, id)}` }))));
     box.replaceChildren(...[lost(), el('div', { className: 'tv-top' }, el('h1', { textContent: `Round ${state.round}${state.pausedAt !== null ? ' (paused)' : ''}` }),
-      ...cities().map(x => el('div', { className: `tv-city ${x.n >= x.need ? 'won' : ''}`, 'aria-label': `Axis holds ${x.n} of the ${x.need} ${cap(x.m)} victory cities it needs` }, el('span', { textContent: `Axis cities, ${cap(x.m)}` }), el('b', { textContent: `${x.n} / ${x.need}` }), el('i', {}, ...Array.from({ length: x.need }, (_, i) => el('u', { className: i < x.n ? 'on' : '' }))))),
+      ...cities().map(x => el('div', { className: `tv-city ${x.side} ${x.n >= x.need ? 'full' : ''}` }, el('span', { textContent: x.label }), el('b', { textContent: `${x.n} / ${x.need}` }), el('i', {}, ...Array.from({ length: x.need }, (_, i) => el('u', { className: i < x.n ? 'on' : '' }))))),
       el('a', { className: 'btn', href: '#game', textContent: 'Exit' })),
+      state.won ? el('p', { className: `tv-win ${state.won.side}`, textContent: winner(state) }) : null, ...standing(state).map(t => el('p', { className: 'tv-warn', textContent: t })),
       done ? el('p', { className: 'tv-empty', textContent: `Round ${state.round} is done. Sync up!` }) : el('div', { className: 'tv-lanes' }, ...(opening ? ['opening'] : laneIds()).map(laneBox)),
       hurt.length ? el('p', { className: 'tv-damage' }, 'Bomb damage: ', ...hurt.map(x => el('span', { textContent: `${x.place} ${x.name} ${x.damage}/${x.max}` }))) : null,
       el('div', { className: 'tv-money' }, el('p', { textContent: 'IPCs in hand, and income per turn' }), powers('axis'), powers('allies'))].filter(Boolean));
