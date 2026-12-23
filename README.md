@@ -35,7 +35,43 @@ This is an unofficial fan project, not affiliated with or endorsed by Hasbro or 
 
 ## Run it
 
-You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose, and git. Docker Desktop includes Compose.
+You need [Docker](https://docs.docker.com/get-started/get-docker/) with Compose. Docker Desktop includes it.
+
+### With the ready-made image
+
+Make a folder with an empty `rules` folder inside it, and save this next to `rules` as `compose.yaml`:
+
+```yaml
+services:
+  axis-allies-global-calc:
+    image: ghcr.io/lastratalive/axis-allies-global-calc:latest
+    container_name: axis-allies-global-calc
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    volumes:
+      - ./rules:/rules:ro
+      - game:/data
+    read_only: true
+    tmpfs: [/tmp]
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+volumes:
+  game:
+```
+
+Then, from that folder:
+
+```bash
+docker compose up -d
+```
+
+The image is built for ordinary PCs and 64-bit ARM, such as a Raspberry Pi with a 64-bit system. It contains no rulebooks.
+
+### Or build it yourself
+
+Choose this if you want to change the app or edit the guides. You also need git.
 
 ```bash
 git clone https://github.com/LastRatAlive/axis-allies-global-calc.git
@@ -43,15 +79,24 @@ cd axis-allies-global-calc
 docker compose up -d --build
 ```
 
+### Open it
+
 Then open `http://<server>:8080`, or `http://localhost:8080` on the same computer. Everything works straight away except the Rules tab and the guides' page links, which need [your own rulebook PDFs](#add-the-rulebooks).
 
-If you see "port is already allocated", something else is using 8080. Put `HOST_PORT=8090` (or any free port) in a file named `.env` next to `compose.yaml`, and run the last command again.
+If you see "port is already allocated", something else is using 8080. Put `HOST_PORT=8090` (or any free port) in a file named `.env` next to `compose.yaml`, and run the `docker compose up` command again.
 
 There is no login, and anyone who can open the app can change the game, so keep it on your home network rather than the open internet.
 
 ### Update it
 
-From the same folder:
+From the same folder, with the ready-made image:
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Or, if you built it yourself:
 
 ```bash
 git pull
@@ -94,7 +139,7 @@ Headings are worked out from how the text looks, so an unusual layout can produc
 
 ## Edit the guides
 
-Each guide is a text file in `guides`, listed in file name order. Change one, reload the page, and players see it. With Docker there's no need to rebuild.
+Each guide is a text file in `guides`, listed in file name order. Change one, reload the page, and players see it. With Docker there's no need to rebuild. This needs the build-it-yourself setup, because the ready-made image has the guides built in.
 
 ```
 # Germany
