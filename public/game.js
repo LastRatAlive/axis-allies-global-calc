@@ -159,7 +159,26 @@ const lane = (id, t) => ({ slots: ORDER[id](), i: 0, since: t });
 function startRound(s, t) {
   s.split = s.splitNext;
   s.lanes = s.split ? { opening: lane('opening', t), europe: lane('europe', null), pacific: lane('pacific', null) } : { all: lane('all', t) };
+  s.times[s.round] ||= { start: t - s.breaks, both: null, end: null, boards: {}, turns: [] };
 }
+// ---- Time ----
+// Two boards run side by side, so a round lasts from its start to its last turn, less breaks: never the sum of its turns.
+export function roundTimes(s, at) {
+  return Object.entries(s.times).map(([n, r]) => ({ n: Number(n), done: r.end !== null, ms: Math.max(0, (r.end ?? (s.pausedAt ?? at) - s.breaks) - r.start), boards: r.boards }));
+}
+export const average = list => list.length ? list.reduce((n, x) => n + x, 0) / list.length : null;
+// One row per kind of turn. A power that plays on each board gets a row for each, because those turns overlap.
+const TWO_BOARDS = ['united-states', 'uk'], BOARD = { opening: 'Far East', europe: 'Europe', pacific: 'Pacific', all: 'both boards' };
+export function turnTimes(s) {
+  const rows = new Map(), split = new Set(Object.values(s.times).flatMap(r => r.turns).filter(x => x.lane === 'europe' || x.lane === 'pacific').map(x => x.power));
+  for (const [n, r] of Object.entries(s.times)) for (const x of r.turns) {
+    const apart = x.lane === 'opening' || TWO_BOARDS.includes(x.power) && split.has(x.power), key = `${x.power}${apart ? `:${x.lane}` : ''}`;
+    if (!rows.has(key)) rows.set(key, { key, name: `${powerName(x.power)}${apart ? ` (${BOARD[x.lane]})` : ''}`, rounds: {} });
+    rows.get(key).rounds[n] = x.ms;
+  }
+  return [...rows.values()].map(x => ({ ...x, avg: average(Object.values(x.rounds)) })).sort((a, b) => b.avg - a.avg);
+}
+export const lastTurns = (s, laneId, n) => Object.values(s.times).flatMap(r => r.turns).filter(x => x.lane === laneId).slice(-n);
 export const current = (s, id) => { const l = s.lanes[id]; return l && l.since !== null ? l.slots[l.i] : undefined; };
 export const roundDone = s => Object.values(s.lanes).every(l => l.i >= l.slots.length);
 export const turnKey = (s, id) => `${s.round}:${id}:${current(s, id)?.id}`;
@@ -277,8 +296,12 @@ const RUN = {
       notes.push(`${NAMES[id]} collected ${got} IPCs (${base} territory${extra ? `, ${extra} bonus` : ''}${sunk ? `, −${sunk} convoys` : ''})`);
     }
     const ms = Math.max(0, t - l.since);
-    for (const id of [c.id === 'uk' || c.id.startsWith('uk-') ? 'uk' : c.econs[0]]) s.clock[id] = (s.clock[id] || 0) + ms;
     l.i++; l.since = t;
+    const time = s.times[s.round], done = t - s.breaks;
+    time.turns.push({ power: powerOf(c.econs[0]), name: c.name, lane: e.lane, ms });
+    if (e.lane === 'opening') time.both = done;
+    else if (s.split && l.i >= l.slots.length) time.boards[e.lane] = Math.max(0, done - time.both);
+    if (roundDone(s)) time.end = done;
     if (e.lane === 'opening') { s.lanes.europe.since = t; s.lanes.pacific.since = t; }
     return [`${c.name}${c.partial ? ' (Far East)' : s.split ? ` (${e.lane === 'europe' ? 'Europe' : 'Pacific'})` : ''} finished in ${span(ms)}`, ...notes];
   },
@@ -358,7 +381,7 @@ export const spentThisRound = (s, id) => s.rounds[s.round]?.[id]?.spent || 0;
 const row = (s, id) => { const r = s.rounds[s.round] ||= {}; return r[id] ||= { income: 0, spent: 0 }; };
 
 export function begin(e) {
-  const s = { round: 1, split: e.split !== false, splitNext: e.split !== false, pausedAt: null, lanes: {}, war: {}, once: {}, clock: {}, rounds: {}, pending: {}, hold: {}, won: null, fac: startingFacilities(),
+  const s = { round: 1, split: e.split !== false, splitNext: e.split !== false, pausedAt: null, lanes: {}, war: {}, once: {}, breaks: 0, times: {}, rounds: {}, pending: {}, hold: {}, won: null, fac: startingFacilities(),
     money: Object.fromEntries(BUYERS.map(b => [b.id, b.ipcs])), control: Object.fromEntries([...LAND.values()].map(t => [t.name, t.owner])) };
   startRound(s, e.at);
   return s;
@@ -412,6 +435,7 @@ function run(s, e) {
     if (e.type === 'resume') {
       const gap = e.at - s.pausedAt;
       for (const l of Object.values(s.lanes)) if (l.since !== null) l.since += gap;
+      s.breaks += gap;
       s.pausedAt = null;
       return [`Clock restarted after ${span(gap)}`];
     }

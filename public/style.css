@@ -147,4 +147,7 @@ dialog[open] { display: flex; flex-direction: column; } dialog::backdrop { backg
 .raid { margin: 10px 0; } .site { display: grid; gap: 4px; margin: 8px 0; } .fac { text-align: right; } .log li .fac span { display: block; } .hurt { color: var(--att); font-weight: 600; }
 .tv-damage { font-size: 2.4vmin; color: var(--soft); } .tv-damage span { color: var(--att); margin-right: 2vmin; }
 .won { color: var(--on); background: var(--att); border-radius: 8px; padding: 14px; } .won.allies { background: var(--def); } .won > * { display: block; } .won strong { font-size: 1.7rem; }
-.tv-win { font-size: 9vmin; font-weight: 700; text-align: center; background: var(--att); color: #0f1c23; border-radius: 1vmin; padding: 1vmin; } .tv-win.allies { background: var(--def); } .tv-warn { font-size: 3vmin; border-left: 1vmin solid #ffe08a; padding-left: 1.5vmin; }
+.tv-win { font-size: 6vmin; line-height: 1.1; font-weight: 700; text-align: center; background: var(--att); color: #0f1c23; border-radius: 1vmin; padding: 1vmin; } .tv-win.allies { background: var(--def); } .tv-warn { font-size: 3vmin; border-left: 1vmin solid #ffe08a; padding-left: 1.5vmin; }
+#tab-stats > * + * { margin-top: 12px; } #tab-stats h2 { margin-top: 24px; } .stats th, .stats td { white-space: nowrap; } .stats tr:not(.sum) td:last-child { font-weight: 400; } .stats th:first-child { position: sticky; left: 0; background: var(--paper); }
+.tv-times { font-size: 2.6vmin; color: var(--soft); display: flex; flex-wrap: wrap; gap: 0 4vmin; } .tv-times b, .tv-past b { color: #e6eff1; font-variant-numeric: tabular-nums; }
+.tv-lane .tv-past { font-size: 2.6vmin; color: var(--soft); margin-top: 1.5vmin; } .tv-past span { margin-right: 2.5vmin; white-space: nowrap; }

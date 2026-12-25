@@ -453,10 +453,10 @@ const game = gameTab({ $, el, stepper, check, onBuy(id, ipcs, factories) {
 // ---- Tabs ----
 function route() {
   const [name, doc, section] = location.hash.slice(1).split('/');
-  const tab = ['game', 'tv', 'battle', 'raid', 'buy', 'rules', 'guides', 'units', 'setup'].includes(name) ? name : 'battle';
+  const tab = ['game', 'tv', 'stats', 'battle', 'raid', 'buy', 'rules', 'guides', 'units', 'setup'].includes(name) ? name : 'battle';
   if ($('#viewer').open) $('#viewer').close();
   document.querySelectorAll('main > section').forEach(s => { s.hidden = s.id !== 'tab-' + tab; });
-  document.querySelectorAll('nav a').forEach(a => a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  document.querySelectorAll('nav a').forEach(a => a.dataset.tab === (tab === 'stats' ? 'game' : tab) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   document.body.classList.toggle('tv', tab === 'tv');
   game.show(tab);
   if (tab === 'guides') guides(doc);

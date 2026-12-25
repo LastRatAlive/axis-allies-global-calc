@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { begin, apply, replay, factoriesOf, WARS, WAR_CHOICES, LAND, BONUSES, automatic, production, current, turnKey, collects, roundDone, axisCities, canTake, unlikely, sideOf, GameError } from '../public/game.js';
+import { begin, apply, replay, factoriesOf, WARS, WAR_CHOICES, LAND, BONUSES, automatic, production, current, turnKey, collects, roundDone, roundTimes, turnTimes, average, axisCities, canTake, unlikely, sideOf, GameError } from '../public/game.js';
 import { SETUP } from '../public/setup.js';
 import { BUYERS } from '../public/buy.js';
 import { POSITION, nearest, matches } from '../public/places.js';
@@ -109,7 +109,7 @@ test('a break doesn’t count toward anyone’s clock', () => {
   const s = start();
   apply(s, { type: 'pause', at: 10 * MIN }); apply(s, { type: 'resume', at: 70 * MIN });
   end(s, 'opening', {}, 75 * MIN);
-  assert.equal(s.clock['soviet-union'], 15 * MIN);
+  assert.equal(turnTimes(s)[0].avg, 15 * MIN); assert.equal(roundTimes(s, 80 * MIN)[0].ms, 20 * MIN);
 });
 test('the store saves, undoes, refuses bad entries and reloads', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'game-')), g = new Store(dir), now = () => replay(g.game.events).state;
@@ -236,4 +236,22 @@ test('the Allies win with Berlin, Rome and Tokyo held for a round, and the Pacif
   round(s); until(s, 'all', 'japan'); assert.equal(s.won, null); end(s, 'all'); assert.equal(s.won.side, 'allies');
   const p = start(); end(p, 'opening'); end(p, 'pacific', { captures: ['Kwangtung', 'Philippines', 'Hawaiian Islands', 'India'] });
   assert.equal(p.hold.pacific.by, 'japan'); round(p); assert.equal(p.won, null); end(p, 'opening'); assert.equal(p.won.goal, 'pacific');
+});
+test('split boards: a round is as long as it really took, not the sum of its turns', () => {
+  const s = start(); let t = 5 * MIN; end(s, 'opening', {}, t);
+  const play = (lane, each) => { let at = t; while (current(s, lane)) end(s, lane, {}, at += each * MIN); return at; };
+  play('pacific', 6); assert.equal(roundTimes(s, 100 * MIN)[0].done, false);
+  play('europe', 10); // Europe 60 minutes, Pacific 30, at the same time
+  const [r] = roundTimes(s, 999 * MIN);
+  assert.deepEqual([r.ms, r.done, r.boards], [65 * MIN, true, { europe: 60 * MIN, pacific: 30 * MIN }]);
+  const avg = Object.fromEntries(turnTimes(s).map(x => [x.name, x.avg / MIN]));
+  assert.equal(avg['United States (Europe)'], 10); assert.equal(avg['United States (Pacific)'], 6);
+  assert.equal(avg['Soviet Union (Far East)'], 5); assert.equal(avg['Soviet Union'], 10); assert.equal(avg['United Kingdom (Pacific)'], 6);
+  // The wait between rounds belongs to neither, and a merged round is timed in one line.
+  apply(s, { type: 'split', on: false, at: 0 }); apply(s, { type: 'round', round: 1, at: 80 * MIN });
+  t = 80 * MIN; play('all', 4);
+  assert.deepEqual(roundTimes(s, 0).map(x => x.ms / MIN), [65, 36]);
+  assert.equal(average(roundTimes(s, 0).map(x => x.ms)), 50.5 * MIN);
+  const g = turnTimes(s).find(x => x.name === 'Germany'); assert.deepEqual([g.rounds, g.avg], [{ 1: 10 * MIN, 2: 4 * MIN }, 7 * MIN]);
+  assert.ok(turnTimes(s).some(x => x.name === 'United States (both boards)'));
 });

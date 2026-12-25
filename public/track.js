@@ -1,5 +1,5 @@
 // The Game tab and the TV view. The server holds the game; this polls it and sends entries.
-import { apply, replay, current, turnKey, collects, roundDone, canTake, unlikely, production, capitalLost, GOALS, standing, winner, burmaRoad, automatic, bonusValue, span, sideOf, ownerName, spentThisRound,
+import { apply, replay, current, turnKey, collects, roundDone, canTake, unlikely, production, capitalLost, GOALS, standing, winner, burmaRoad, automatic, bonusValue, span, roundTimes, turnTimes, lastTurns, average, sideOf, ownerName, spentThisRound,
   LAND, NAMES, WARS, WAR_CHOICES, facilities, factoriesOf, canBuild, BONUSES, LANE_NAMES } from './game.js';
 import { nearest, matches } from './places.js';
 import { FACILITIES } from './buy.js';
@@ -236,13 +236,6 @@ export function gameTab({ $, el, stepper, check, onBuy }) {
     const buys = log.filter(x => x.type === 'buy' && !x.void);
     return panel('buys', `Purchases (${buys.length})`, buys.length ? el('ul', { className: 'log' }, ...buys.toReversed().map(x => el('li', {}, el('div', {}, el('small', { textContent: `Round ${x.round}` }), el('span', { textContent: x.lines[0] }))))) : note('Nothing yet. Use Buy on a power’s turn, then confirm.'));
   }
-  function rounds() {
-    const ns = Object.keys(state.rounds), time = Object.entries(state.clock);
-    if (!ns.length && !time.length) return null;
-    return panel('rounds', 'Income and time so far', el('div', { className: 'scroll' }, el('table', { className: 'money' }, el('thead', {}, el('tr', {}, el('th', { textContent: 'Collected' }), ...ns.map(n => el('th', { textContent: `R${n}` })))),
-      el('tbody', {}, ...Object.keys(NAMES).map(id => el('tr', {}, el('th', { scope: 'row', textContent: NAMES[id] }), ...ns.map(n => el('td', { textContent: state.rounds[n][id]?.income ?? '–' }))))))),
-      el('dl', { className: 'facts' }, ...time.sort((a, b) => b[1] - a[1]).flatMap(([id, ms]) => [el('dt', { textContent: `${id === 'uk' ? 'United Kingdom' : NAMES[id]}: total turn time` }), el('dd', { textContent: span(ms) })])));
-  }
   // Match an old turn's placements back to the choices on its form.
   function rebuilt(before, e) {
     const out = {}, used = {};
@@ -277,26 +270,45 @@ export function gameTab({ $, el, stepper, check, onBuy }) {
     }
     const opening = state.split && current(state, 'opening');
     box.replaceChildren(...[lost(), el('div', { className: 'bar top' }, el('strong', { textContent: `Round ${state.round}` }),
-      state.pausedAt === null ? button('Pause clock', () => send({ type: 'pause' })) : button('Restart clock', () => send({ type: 'resume' }), { className: 'go' }), el('a', { className: 'btn', href: '#tv', textContent: 'Monitor view' })),
+      state.pausedAt === null ? button('Pause clock', () => send({ type: 'pause' })) : button('Restart clock', () => send({ type: 'resume' }), { className: 'go' }), el('a', { className: 'btn', href: '#stats', textContent: 'Game stats' }), el('a', { className: 'btn', href: '#tv', textContent: 'Monitor view' })),
       ...winning(), editing ? editPanel() : null,
       roundDone(state) ? el('div', { className: 'panel lane sync' }, el('h2', { textContent: `Round ${state.round} is done on both boards` }), note('Sync up, then start the next round together.'), button(`Start round ${state.round + 1}`, () => send({ type: 'round', round: state.round }), { className: 'go' })) : null,
       opening ? laneCard('opening') : el('div', { className: 'lanes' }, ...laneIds().map(laneCard)),
       el('div', { className: 'panel' }, el('h2', { textContent: 'Standings' }), el('p', { className: 'cities' }, ...cities().map(x => el('span', {}, `${x.label}: `, el('b', { textContent: `${x.n} of ${x.need}` })))), standings()),
       panel('war', 'Who’s at war', note('These decide which bonuses count.'), ...Object.entries(WARS).map(([k, t]) => check(t, () => !!state.war[k], on => send({ type: 'war', war: k, on })))),
-      facilityPanel(), purchases(), history(), corrections(), rounds(),
+      facilityPanel(), purchases(), history(), corrections(),
       panel('settings', 'Game settings', check('Play both boards at once', () => state.splitNext, on => send({ type: 'split', on })), note(state.split === state.splitNext ? 'Changes take effect at the start of a round.' : `From next round: ${state.splitNext ? 'both boards at once' : 'one turn at a time'}.`),
         button('Finish this game…', () => { if (confirm('Finish this game for everyone? It is kept on the server, but the tracker starts empty.')) send({ type: 'finish', rev }); }))].filter(Boolean));
+  }
+  const live = () => roundTimes(state, now()).at(-1);
+  function drawStats() {
+    const box = $('#tab-stats'), top = el('div', { className: 'bar top' }, el('strong', { textContent: 'Game stats' }), el('a', { className: 'btn', href: '#game', textContent: 'Back to the game' }));
+    if (!state) { box.replaceChildren(...[lost(), top, note('No game is running. Round and turn times appear here once one starts.')].filter(Boolean)); return; }
+    const rows = roundTimes(state, now()), turns = turnTimes(state), avg = average(rows.filter(r => r.done).map(r => r.ms)), split = rows.some(r => Object.keys(r.boards).length);
+    const table = (heads, body, foot) => el('div', { className: 'scroll' }, el('table', { className: 'money stats' }, el('thead', {}, el('tr', {}, ...heads.map(t => el('th', { scope: 'col', textContent: t })))), el('tbody', {}, ...body, ...(foot ? [foot] : []))));
+    const row = (head, cells, more) => el('tr', { ...more }, el('th', { scope: 'row', textContent: head }), ...cells.map(c => c instanceof Node ? el('td', {}, c) : el('td', { textContent: c ?? '–' })));
+    const time = ms => ms == null ? null : span(ms), ns = rows.map(r => r.n), rs = ns.map(n => `R${n}`);
+    box.replaceChildren(...[lost(), top,
+      el('h2', { textContent: 'Round times' }),
+      table(['Round', 'Time', ...(split ? ['Europe', 'Pacific'] : [])], rows.map(r => row(r.done ? `Round ${r.n}` : `Round ${r.n}, so far`, [r.done ? span(r.ms) : el('span', { className: 'tick', 'data-lane': 'round', textContent: clock(r.ms) }), ...(split ? [time(r.boards.europe), time(r.boards.pacific)] : [])])),
+        avg === null ? null : row('Average round', [span(avg), ...(split ? ['', ''] : [])], { className: 'sum' })),
+      note(`From the start of the round to its last turn, without paused time.${split ? ' The two boards run at the same time, so they are not added together. Board times start after the Soviet Far East turn.' : ''}`),
+      el('h2', { textContent: 'Average turn, slowest first' }),
+      turns.length ? table(['Power', 'Average', ...rs], turns.map(t => row(t.name, [el('b', { textContent: span(t.avg) }), ...ns.map(n => time(t.rounds[n]))]))) : note('Nothing yet. Times appear as turns end.'),
+      el('h2', { textContent: 'IPCs collected' }),
+      table(['Power', ...rs], Object.keys(NAMES).map(id => row(NAMES[id], ns.map(n => state.rounds[n]?.[id]?.income))))].filter(Boolean));
   }
   function drawTV() {
     const box = $('#tab-tv');
     if (!state) { box.replaceChildren(lost() || el('p', { className: 'tv-empty', textContent: 'No game is running. Start one in the Game tab.' })); return; }
-    const opening = state.split && current(state, 'opening'), done = roundDone(state), hurt = facilities(state, () => true).filter(x => x.damage);
+    const opening = state.split && current(state, 'opening'), done = roundDone(state), hurt = facilities(state, () => true).filter(x => x.damage), past = roundTimes(state, now()).filter(r => r.done);
     const laneBox = id => {
-      const l = state.lanes[id], c = current(state, id), next = c && l.slots[l.i + 1];
+      const l = state.lanes[id], c = current(state, id), next = c && l.slots[l.i + 1], past = state.won || standing(state).length > 1 ? [] : lastTurns(state, id, 3).reverse(); // banners need the room
       return el('section', { className: `tv-lane ${c ? sideOf(c.econs[0]) : 'idle'}` }, el('h2', { textContent: LANE_NAMES[id] }),
         el('strong', { textContent: c ? c.name : 'Done' }), c?.note ? el('p', { textContent: c.note }) : null,
         c ? el('span', { className: 'tick', 'data-lane': id, textContent: clock(elapsed(l)) }) : null,
-        el('p', { className: 'tv-next' }, ...(c ? next ? ['Next: ', el('b', { textContent: next.name })] : ['Last turn this round'] : ['Waiting for the other board'])));
+        el('p', { className: 'tv-next' }, ...(c ? next ? ['Next: ', el('b', { textContent: next.name })] : ['Last turn this round'] : ['Waiting for the other board'])),
+        past.length ? el('p', { className: 'tv-past' }, 'Last turns: ', ...past.map(x => el('span', {}, `${x.name} `, el('b', { textContent: span(x.ms) })))) : null);
     };
     const total = side => { const ids = Object.keys(NAMES).filter(id => sideOf(id) === side); return el('div', { className: 'tv-total' }, el('span', { textContent: `${cap(side)} total` }), el('b', { textContent: ids.reduce((n, id) => n + state.money[id], 0) }),
       el('small', { textContent: `+${ids.reduce((n, id) => n + (capitalLost(state, id) ? 0 : production(state, id)), 0)}` })); };
@@ -305,16 +317,18 @@ export function gameTab({ $, el, stepper, check, onBuy }) {
     box.replaceChildren(...[lost(), el('div', { className: 'tv-top' }, el('h1', { textContent: `Round ${state.round}${state.pausedAt !== null ? ' (paused)' : ''}` }),
       ...cities().map(x => el('div', { className: `tv-city ${x.side} ${x.n >= x.need ? 'full' : ''}` }, el('span', { textContent: x.label }), el('b', { textContent: `${x.n} / ${x.need}` }), el('i', {}, ...Array.from({ length: x.need }, (_, i) => el('u', { className: i < x.n ? 'on' : '' }))))),
       el('a', { className: 'btn', href: '#game', textContent: 'Exit' })),
+      el('p', { className: 'tv-times' }, ...(done ? [] : [el('span', {}, 'This round ', el('b', { className: 'tick', 'data-lane': 'round', textContent: clock(live().ms) }))]),
+        ...past.slice(-5).map(r => el('span', {}, `Round ${r.n} `, el('b', { textContent: span(r.ms) }))), past.length > 1 ? el('span', {}, 'Average ', el('b', { textContent: span(average(past.map(r => r.ms))) })) : null),
       state.won ? el('p', { className: `tv-win ${state.won.side}`, textContent: winner(state) }) : null, ...standing(state).map(t => el('p', { className: 'tv-warn', textContent: t })),
       done ? el('p', { className: 'tv-empty', textContent: `Round ${state.round} is done. Sync up!` }) : el('div', { className: 'tv-lanes' }, ...(opening ? ['opening'] : laneIds()).map(laneBox)),
       hurt.length ? el('p', { className: 'tv-damage' }, 'Bomb damage: ', ...hurt.map(x => el('span', { textContent: `${x.place} ${x.name} ${x.damage}/${x.max}` }))) : null,
       el('div', { className: 'tv-money' }, el('p', { textContent: 'IPCs in hand, and income per turn' }), powers('axis'), powers('allies'))].filter(Boolean));
   }
-  function draw() { dirty = false; if (tab === 'game') drawGame(); if (tab === 'tv') drawTV(); }
+  function draw() { dirty = false; if (tab === 'game') drawGame(); if (tab === 'tv') drawTV(); if (tab === 'stats') drawStats(); }
 
   poll();
   setInterval(() => { if (!document.hidden) poll(); }, 2500);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
-  setInterval(() => { if (state) document.querySelectorAll('.tick').forEach(t => { const l = state.lanes[t.dataset.lane]; if (l?.since != null) t.textContent = clock(elapsed(l)); }); }, 1000);
-  return { show(t) { tab = t; if (t === 'game' || t === 'tv') { draw(); poll(); } }, purchase, running: () => !!state };
+  setInterval(() => { if (state) document.querySelectorAll('.tick').forEach(t => { if (t.dataset.lane === 'round') { t.textContent = clock(live().ms); return; } const l = state.lanes[t.dataset.lane]; if (l?.since != null) t.textContent = clock(elapsed(l)); }); }, 1000);
+  return { show(t) { tab = t; if (['game', 'tv', 'stats'].includes(t)) { draw(); poll(); } }, purchase, running: () => !!state };
 }
